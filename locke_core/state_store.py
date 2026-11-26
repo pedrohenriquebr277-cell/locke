@@ -22,6 +22,7 @@ class StateStore:
         data.setdefault("apps", [])
         data.setdefault("recent_sites", [])
         data.setdefault("recent_apps", [])
+        data.setdefault("schedules", [])
         data.setdefault("block", None)
         data.setdefault("completed", None)
         return data

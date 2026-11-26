@@ -35,6 +35,9 @@ class RealBackend(Backend):
     def save_config(self, sites, apps) -> Result:
         return self._call("save_config", sites=sites, apps=apps)
 
+    def save_schedules(self, schedules) -> Result:
+        return self._call("save_schedules", schedules=schedules)
+
     def start_block(self, duration_seconds) -> Result:
         return self._call("start_block", duration_seconds=duration_seconds)
 

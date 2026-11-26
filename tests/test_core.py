@@ -4,6 +4,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -106,6 +107,65 @@ class EnforcementTest(Base):
         self.ctrl.start_block(60)
         self.assertEqual(self.ctrl.save_config([], [])["error"], "block_active")
         self.assertEqual(self.ctrl.start_block(60)["error"], "block_active")
+
+
+class ScheduleTest(Base):
+    def at(self, day, hour, minute=0):   # 2026-11-23 é uma segunda
+        self.now[0] = datetime(2026, 11, 23 + day, hour, minute).timestamp()
+
+    def save(self, *items):
+        return self.ctrl.save_schedules([{"days": d, "start": s, "end": e} for d, s, e in items])
+
+    def test_starts_on_time_across_midnight_and_does_not_repeat(self):
+        self.ctrl.save_config(["a.com"], [])
+        self.at(0, 12)
+        self.assertTrue(self.save(([0], "23:00", "01:00"))["ok"])
+        self.assertIsNone(self.ctrl.active_block())
+        self.at(1, 0, 30)                       # PC ligado no meio: vale o restante
+        self.assertEqual(self.ctrl.active_block()["total_seconds"], 30 * 60)
+        self.assertEqual(self.save()["error"], "block_active")
+        self.at(1, 1)
+        self.assertIsNone(self.ctrl.active_block())
+
+    def test_created_during_window_waits_for_next_week(self):
+        self.ctrl.save_config(["a.com"], [])
+        self.at(0, 9)
+        self.assertTrue(self.save(([0], "08:00", "12:00"))["ok"])
+        self.assertIsNone(self.ctrl.active_block())
+        self.at(7, 8)
+        self.assertIsNotNone(self.ctrl.active_block())
+
+    def test_marked_session_runs_once(self):
+        self.ctrl.save_config(["a.com"], [])
+        self.at(0, 7)
+        item = {"date": "2026-11-23", "start": "08:00", "end": "09:00"}
+        self.assertTrue(self.ctrl.save_schedules([item])["ok"])
+        self.at(0, 8)
+        self.assertIsNotNone(self.ctrl.active_block())
+        self.at(7, 8)                            # mesma hora na semana seguinte
+        self.assertIsNone(self.ctrl.active_block())
+        self.assertEqual(self.ctrl.get_config()["schedules"], [])
+        self.ctrl.save_schedules([item])         # reenviada depois de passar: descartada
+        self.assertEqual(StateStore(self.dir / "state.json").load()["schedules"], [])
+        self.assertEqual(self.ctrl.save_schedules([item])["error"], "invalid")   # nova no passado
+
+    def test_marked_validation(self):
+        self.at(0, 7)
+        routine = {"days": [0], "start": "08:00", "end": "12:00"}
+        marked = lambda d, s, e: {"date": d, "start": s, "end": e}
+        self.assertTrue(self.ctrl.save_schedules([routine, marked("2026-11-24", "08:00", "12:00")])["ok"])
+        for bad in [[routine, marked("2026-11-30", "11:00", "13:00")],
+                    [marked("2026-11-24", "20:00", "00:00"), marked("2026-11-25", "00:00", "02:00")],
+                    [marked("2026-02-30", "08:00", "09:00")], [marked("20261124", "08:00", "09:00")]]:
+            self.assertEqual(self.ctrl.save_schedules(bad)["error"], "invalid", bad)
+
+    def test_validation(self):
+        self.assertTrue(self.save(([0], "08:00", "12:00"), ([0], "12:15", "13:00"))["ok"])
+        for bad in [(([], "08:00", "09:00"),), (([7], "08:00", "09:00"),), (([0], "8:00", "09:00"),),
+                    (([0], "08:00", "08:00"),), (([0], "08:00", "17:00"),),
+                    (([0], "08:00", "10:00"), ([0], "09:00", "11:00")),
+                    (([6], "20:00", "00:00"), ([0], "00:00", "02:00"))]:
+            self.assertEqual(self.save(*bad)["error"], "invalid", bad)
 
 
 class FakeGuard:

@@ -24,6 +24,7 @@
     getState: () => call("get_state"),
     getConfig: () => call("get_config"),
     saveConfig: (sites, apps) => call("save_config", sites, apps),
+    saveSchedules: (schedules) => call("save_schedules", schedules),
     startBlock: (seconds) => call("start_block", seconds),
     pickExecutable: () => call("pick_executable"),
     ackCompleted: () => call("ack_completed"),

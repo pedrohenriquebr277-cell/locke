@@ -57,6 +57,9 @@ class Api:
     def save_config(self, sites, apps) -> Result:
         return self._guard(self._backend.save_config, list(sites), list(apps))
 
+    def save_schedules(self, schedules) -> Result:
+        return self._guard(self._backend.save_schedules, list(schedules))
+
     def start_block(self, duration_seconds) -> Result:
         return self._guard(self._backend.start_block, duration_seconds)
 

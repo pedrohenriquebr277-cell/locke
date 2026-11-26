@@ -1,6 +1,6 @@
 ; Instalador do Locke. Compile com scripts\build.ps1 (precisa de dist\Locke.exe e dist\LockeService.exe).
 #define AppName "Locke"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 
 [Setup]
 AppId={{6F1C3C0E-7A52-4C5B-9B1E-4C0C1A0E10C4}
@@ -24,6 +24,7 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar um atalho na área de trabalho"; Flags: unchecked
+Name: "autostart"; Description: "Abrir o Locke quando o Windows iniciar"
 
 [Files]
 Source: "..\dist\Locke.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -32,6 +33,7 @@ Source: "..\dist\LockeService.exe"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\Locke.exe"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Locke.exe"; Tasks: desktopicon
+Name: "{commonstartup}\{#AppName}"; Filename: "{app}\Locke.exe"; Tasks: autostart
 
 [Run]
 Filename: "{sys}\sc.exe"; Parameters: "create LockeService binPath= ""{app}\LockeService.exe"" start= auto DisplayName= ""Locke"""; Flags: runhidden; StatusMsg: "Instalando o serviço..."

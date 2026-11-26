@@ -103,6 +103,39 @@
         <button id="start" class="btn btn-primary btn-lg" type="button" disabled>Iniciar bloqueio</button>
         <p id="start-hint" class="hint" role="status"></p>
       </div>
+
+      <section class="section" aria-labelledby="h-sched">
+        <h2 id="h-sched">Planner da semana</h2>
+        <p class="sub">O bloqueio começa sozinho, com os sites e apps das listas acima.</p>
+
+        <div class="card calendar">
+          <div class="week-nav">
+            <button id="week-prev" class="week-btn" type="button" aria-label="Semana anterior">‹</button>
+            <span id="week-label" aria-live="polite"></span>
+            <button id="week-today" class="week-btn week-today" type="button">Hoje</button>
+            <button id="week-next" class="week-btn" type="button" aria-label="Próxima semana">›</button>
+          </div>
+          <div id="planner" class="planner"></div>
+        </div>
+        <p class="legend"><span class="key key-routine">Rotina</span><span class="key key-marked">Sessão marcada</span><span class="legend-tip">Clique para remover</span></p>
+
+        <div class="card sched-card">
+          <div id="sched-kind" class="segmented" role="radiogroup" aria-label="Tipo de agendamento">
+            <button type="button" role="radio" data-kind="marked" aria-checked="true">Sessão marcada <small>uma vez</small></button>
+            <button type="button" role="radio" data-kind="routine" aria-checked="false">Rotina <small>toda semana</small></button>
+          </div>
+          <form id="sched-form" class="sched-form" novalidate>
+            <div id="sched-days" class="weekdays" role="group" aria-label="Dias da semana" hidden></div>
+            <div class="sched-fields">
+              <label id="sched-date-wrap">Data<input id="sched-date" class="input" type="date"></label>
+              <label>Início<input id="sched-start" class="input" type="time"></label>
+              <label>Fim<input id="sched-end" class="input" type="time"></label>
+            </div>
+            <button class="btn btn-primary" type="submit">Agendar</button>
+          </form>
+          <p id="sched-hint" class="hint" role="status"></p>
+        </div>
+      </section>
     </section>
 
     <!-- Tela 2: sessão ativa -->

@@ -33,6 +33,9 @@
   let testMode = false;
   let sites = [];
   let apps = [];
+  let schedules = [];
+  let weekOffset = 0;
+  let schedKind = "marked";
   let selectedSeconds = null;
   let currentView = null;
   let lastState = null;
@@ -76,6 +79,8 @@
     apps = cfg.apps || [];
     recentSites = cfg.recent_sites || [];
     recentApps = cfg.recent_apps || [];
+    schedules = cfg.schedules || [];
+    renderPlanner();
     renderLists();
     renderPresets();
     updateStart();
@@ -214,6 +219,117 @@
     updateStart();
   }
 
+  // ---------- planner (rotinas e sessões marcadas) ----------
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function renderPlanner() {
+    const now = new Date();
+    const today = V.isoDate(now);
+    const week = V.weekDates(weekOffset, now);
+    $("week-label").textContent = V.brDate(V.isoDate(week[0])) + " a " + V.brDate(V.isoDate(week[6]));
+    $("week-prev").disabled = weekOffset <= 0;
+    $("week-today").hidden = weekOffset === 0;
+    $("planner").replaceChildren(...week.map((date, i) => {
+      const iso = V.isoDate(date);
+      const box = el("div", "day" + (iso === today ? " today" : "") + (iso < today ? " past" : ""));
+      const head = el("div", "day-head", V.DAYS[i]);
+      head.appendChild(el("strong", "", String(date.getDate())));
+      box.appendChild(head);
+      V.eventsOn(schedules, date).forEach((item) => {
+        const b = el("button", "event " + (item.date ? "marked" : "routine"));
+        b.type = "button";
+        b.append(item.start, document.createElement("br"), item.end);
+        b.setAttribute("aria-label", "Remover " + V.formatSchedule(item));
+        b.addEventListener("click", () => removeSchedule(item));
+        box.appendChild(b);
+      });
+      return box;
+    }));
+  }
+
+  async function removeSchedule(item) {
+    const ok = await UI.confirmStart([["Horário", V.formatSchedule(item)]], item.date
+      ? { title: "Remover sessão marcada?", warning: "Ela não vai mais começar.", go: "Remover" }
+      : { title: "Remover rotina?", warning: "Ela sai de todos os dias e de todas as semanas.", go: "Remover" });
+    if (ok) saveSchedules(schedules.filter((s) => s !== item));
+  }
+
+  function setKind(kind) {
+    schedKind = kind;
+    document.querySelectorAll("#sched-kind [data-kind]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.kind === kind)));
+    $("sched-days").hidden = kind !== "routine";
+    $("sched-date-wrap").hidden = kind !== "marked";
+    $("sched-date").min = V.isoDate(new Date());
+    setHint("sched-hint", "");
+  }
+
+  function mountDays() {
+    V.DAYS.forEach((name, day) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = name;
+      b.dataset.day = day;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")));
+      $("sched-days").appendChild(b);
+    });
+  }
+
+  async function saveSchedules(next) {
+    const res = await Backend.saveSchedules(next);
+    if (res.ok) {
+      const cfg = await Backend.getConfig();   // o serviço descarta sessões marcadas já passadas
+      schedules = (cfg.ok && cfg.schedules) || next;
+      renderPlanner();
+      setHint("sched-hint", "");
+      return true;
+    }
+    if (res.error === "block_active") refresh();
+    else if (res.error === "not_admin" || res.error === "service_unavailable") showError(res.error);
+    else setHint("sched-hint", res.message || "Não consegui salvar. Atualize o serviço do Locke.", true);
+    return false;
+  }
+
+  async function onSchedule(e) {
+    e.preventDefault();
+    const marked = schedKind === "marked";
+    const pressed = [...document.querySelectorAll('#sched-days [aria-pressed="true"]')];
+    const item = { start: $("sched-start").value, end: $("sched-end").value };
+    if (marked) item.date = $("sched-date").value;
+    else item.days = pressed.map((b) => Number(b.dataset.day));
+    if (!(marked ? item.date : item.days.length) || !item.start || !item.end) {
+      return setHint("sched-hint", marked ? "Escolha a data, o início e o fim." : "Escolha os dias, o início e o fim.", true);
+    }
+    if (marked && new Date(item.date + "T" + item.start) <= new Date()) return setHint("sched-hint", "A sessão marcada precisa começar no futuro.", true);
+    if (!sites.length && !apps.length) return setHint("sched-hint", "Adicione ao menos um site ou app para bloquear.", true);
+    const ok = await UI.confirmStart([[marked ? "Sessão marcada" : "Rotina", V.formatSchedule(item)]], {
+      title: marked ? "Marcar sessão?" : "Criar rotina?",
+      warning: "Quando o horário começar, não é possível cancelar." + (marked ? "" : " Se ele já estiver em andamento, vale a partir da próxima vez."),
+      go: "Agendar",
+    });
+    if (!ok || !(await saveSchedules([...schedules, item]))) return;
+    if (marked) {   // mostra a semana da sessão recém-marcada
+      const monday = V.weekDates(0, new Date())[0];
+      weekOffset = Math.floor(Math.round((new Date(item.date + "T00:00") - monday) / 86400000) / 7);
+      renderPlanner();
+    }
+    pressed.forEach((b) => b.setAttribute("aria-pressed", "false"));
+    $("sched-form").reset();
+  }
+
+  // Um horário agendado pode começar com o app parado nas telas 1 ou 3.
+  async function watchSchedule() {
+    if (currentView !== "prepare" && currentView !== "done") return;
+    const state = await Backend.getState();
+    if (state.ok && state.active) refresh();
+  }
+
   // ---------- tela 2 ----------
   function enterActive(state) {
     UI.renderChips($("blocked-sites"), state.blocked_sites || []);
@@ -315,6 +431,11 @@
     $("dur-h").addEventListener("input", onCustomDuration);
     $("dur-m").addEventListener("input", onCustomDuration);
     $("start").addEventListener("click", onStart);
+    $("sched-form").addEventListener("submit", onSchedule);
+    document.querySelectorAll("#sched-kind [data-kind]").forEach((b) => b.addEventListener("click", () => setKind(b.dataset.kind)));
+    $("week-prev").addEventListener("click", () => { weekOffset -= 1; renderPlanner(); });
+    $("week-next").addEventListener("click", () => { weekOffset += 1; renderPlanner(); });
+    $("week-today").addEventListener("click", () => { weekOffset = 0; renderPlanner(); });
     $("error-retry").addEventListener("click", () => { show("loading"); refresh(); });
     $("new-session").addEventListener("click", onNewSession);
 
@@ -339,6 +460,9 @@
   async function init() {
     bind();
     mountMascots();
+    mountDays();
+    setKind(schedKind);
+    setInterval(watchSchedule, 5000);
     show("loading");
     const info = await Backend.appInfo();
     testMode = !!info.test_mode;

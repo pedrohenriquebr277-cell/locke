@@ -25,8 +25,10 @@
     });
   }
 
-  // Modal de confirmação com foco preso. Resolve true (Iniciar) ou false (Voltar).
-  function confirmStart(rows) {
+  // Modal de confirmação com foco preso. Resolve true (confirmar) ou false (Voltar).
+  // `text` só aceita textos fixos do app (vai para innerHTML).
+  function confirmStart(rows, text) {
+    const t = Object.assign({ title: "Pronto para começar?", warning: "Depois de iniciar, não é possível cancelar.", go: "Iniciar" }, text);
     return new Promise((resolve) => {
       const previous = document.activeElement;
       const root = document.getElementById("modal-root");
@@ -34,10 +36,10 @@
       overlay.className = "overlay";
       overlay.innerHTML =
         '<div class="card modal" role="dialog" aria-modal="true" aria-labelledby="m-title" aria-describedby="m-warn">' +
-        '<h2 id="m-title">Pronto para começar?</h2><dl class="summary"></dl>' +
-        '<p id="m-warn" class="warning">Depois de iniciar, não é possível cancelar.</p>' +
+        '<h2 id="m-title">' + t.title + '</h2><dl class="summary"></dl>' +
+        '<p id="m-warn" class="warning">' + t.warning + '</p>' +
         '<div class="modal-actions"><button type="button" class="btn btn-secondary" data-act="back">Voltar</button>' +
-        '<button type="button" class="btn btn-primary" data-act="go">Iniciar</button></div></div>';
+        '<button type="button" class="btn btn-primary" data-act="go">' + t.go + '</button></div></div>';
       const dl = overlay.querySelector("dl");
       rows.forEach(([k, v]) => {
         const d = document.createElement("div");

@@ -17,10 +17,19 @@ Bloqueador de sites e aplicativos para Windows 10/11. Você escolhe o que proteg
 - **Serviço** (`locke_service.py`, `locke_core/`): roda em segundo plano, inicia com o Windows e mantém o bloqueio mesmo com o app fechado. Reaplica o bloco do `hosts` a cada segundo, encerra os processos da lista e, durante a sessão, trava a própria parada pelo gerenciador de serviços.
 - **Contrato** (`backend_client.py`): a interface só conhece essa camada. `get_backend()` escolhe o serviço real (`backend_real.py`) ou o mock (`backend_mock.py`).
 
+## Horários agendados
+
+No **Planner da semana**, na tela inicial, há dois tipos de agendamento, de até 8 h cada:
+
+- **Sessão marcada:** acontece uma vez, numa data específica.
+- **Rotina:** repete toda semana nos dias escolhidos.
+
+Os dois usam os sites e apps das listas no momento em que começam. Um horário criado já em andamento só vale da próxima vez, e é preciso haver ao menos 15 minutos livres entre os horários. Se o PC ligar no meio de um horário, o bloqueio vale pelo tempo restante.
+
 ## Instalação (usuário)
 
 1. Gere o instalador (veja [Build](#build)) ou baixe o `LockeSetup.exe`.
-2. Dê dois cliques no `LockeSetup.exe` e siga o assistente. Ele pede permissão de administrador, instala o Locke e o serviço (início automático, reinício em caso de falha) e cria o atalho no menu Iniciar.
+2. Dê dois cliques no `LockeSetup.exe` e siga o assistente. Ele pede permissão de administrador, instala o Locke e o serviço (início automático, reinício em caso de falha) cria o atalho no menu Iniciar e, se a opção ficar marcada, abre o Locke junto com o Windows.
 3. Abra o Locke pelo menu Iniciar.
 
 Para remover: Configurações → Aplicativos → Locke → Desinstalar. Não funciona durante uma sessão ativa.

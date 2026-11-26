@@ -38,6 +38,9 @@ class MockBackend(Backend):
     def save_config(self, sites, apps) -> Result:
         return self._simulated_error() or self._ctrl.save_config(sites, apps)
 
+    def save_schedules(self, schedules) -> Result:
+        return self._simulated_error() or self._ctrl.save_schedules(schedules)
+
     def start_block(self, duration_seconds) -> Result:
         return self._simulated_error() or self._ctrl.start_block(duration_seconds)
 

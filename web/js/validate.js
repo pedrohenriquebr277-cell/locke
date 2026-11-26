@@ -75,7 +75,35 @@
     return new Date(epochMs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   }
 
+  const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];   // 0 = segunda
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const isoDate = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());   // data local
+  const brDate = (iso) => iso.slice(8) + "/" + iso.slice(5, 7);
+
+  function formatSchedule(s) {
+    const days = s.date ? brDate(s.date)
+      : s.days.length === 7 ? "Todo dia" : s.days.map((d) => DAYS[d]).join(", ");
+    return days + " · " + s.start + "–" + s.end;
+  }
+
+  // Os 7 dias (segunda a domingo) da semana `offset` semanas após a de `now`.
+  function weekDates(offset, now) {
+    const back = (now.getDay() + 6) % 7;
+    return DAYS.map((_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - back + offset * 7 + i));
+  }
+
+  // Horários que começam em `date`, em ordem.
+  function eventsOn(schedules, date) {
+    const weekday = (date.getDay() + 6) % 7;
+    const iso = isoDate(date);
+    return schedules
+      .filter((s) => (s.date ? s.date === iso : s.days.includes(weekday)))
+      .sort((a, b) => a.start.localeCompare(b.start));
+  }
+
   const api = {
+    DAYS, formatSchedule, isoDate, brDate, weekDates, eventsOn,
     MAX_SECONDS, normalizeDomain, normalizeExe, hasItem, customSeconds,
     checkDuration, formatClock, formatDuration, formatTimeOfDay,
   };

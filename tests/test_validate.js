@@ -24,4 +24,12 @@ assert.strictEqual(V.formatClock(-4), "00:00:00");
 assert.strictEqual(V.formatDuration(5400), "1 h 30 min");
 assert.strictEqual(V.hasItem(["a.com"], "A.com"), true);
 
+const week = V.weekDates(0, new Date(2026, 10, 29));   // domingo: a semana começou na segunda, 23
+assert.deepStrictEqual([V.isoDate(week[0]), V.isoDate(week[6])], ["2026-11-23", "2026-11-29"]);
+assert.strictEqual(V.isoDate(V.weekDates(1, new Date(2026, 11, 28))[0]), "2027-01-04");
+const items = [{ days: [0], start: "10:00", end: "11:00" }, { date: "2026-11-23", start: "08:00", end: "09:00" }];
+assert.deepStrictEqual(V.eventsOn(items, week[0]).map((s) => s.start), ["08:00", "10:00"]);
+assert.strictEqual(V.eventsOn(items, week[1]).length, 0);
+assert.strictEqual(V.formatSchedule(items[1]), "23/11 · 08:00–09:00");
+
 console.log("validate.js ok");

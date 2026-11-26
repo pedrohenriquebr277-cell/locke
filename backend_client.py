@@ -26,7 +26,7 @@ class Backend:
         raise NotImplementedError
 
     def get_config(self) -> Result:
-        """{ok, sites, apps, recent_sites, recent_apps}
+        """{ok, sites, apps, recent_sites, recent_apps, schedules}
 
         recent_* são os últimos itens já bloqueados em sessões iniciadas (mais
         recente primeiro), mesmo que tenham sido removidos da lista atual."""
@@ -34,6 +34,11 @@ class Backend:
 
     def save_config(self, sites: list[str], apps: list[str]) -> Result:
         """Persiste as listas. Deve recusar (error="block_active") durante um bloqueio."""
+        raise NotImplementedError
+
+    def save_schedules(self, schedules: list[dict]) -> Result:
+        """Persiste rotinas [{days, start, end}] e sessões marcadas [{date, start, end}].
+        Recusa durante um bloqueio."""
         raise NotImplementedError
 
     def start_block(self, duration_seconds: int) -> Result:
