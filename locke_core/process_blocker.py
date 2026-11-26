@@ -16,6 +16,16 @@ class ProcessBlocker:
     def __init__(self, processes: Callable[[], Iterable] = _psutil_processes):
         self._processes = processes
 
+    def running(self, exe_names: list[str]) -> bool:
+        wanted = {n.lower() for n in exe_names}
+        for proc in self._processes():
+            try:
+                if ((proc.info.get("name") if hasattr(proc, "info") else proc.name()) or "").lower() in wanted:
+                    return True
+            except Exception:
+                continue
+        return False
+
     def kill(self, exe_names: list[str]) -> set[str]:
         """Encerra os processos que casam (sem diferenciar maiúsculas). Devolve os nomes encerrados."""
         wanted = {n.lower() for n in exe_names}

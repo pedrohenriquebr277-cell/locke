@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>Locke</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/mascot.css">
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/screens.css">
 </head>
@@ -27,148 +28,378 @@
     </div>
   </header>
 
-  <main class="page">
+  <div class="shell">
+    <nav class="nav" aria-label="Áreas">
+      <span class="nav-brand">Locke</span>
+      <button class="nav-btn" type="button" data-area="session">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8v6.4l5-3.2z"/></svg>
+        <span>Nova sessão</span>
+      </button>
+      <button class="nav-btn" type="button" data-area="checklist">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4 18.5l1.5 1.5L8 17.5M11 7h9M11 13h9M11 19h9"/></svg>
+        <span>Checklist</span>
+      </button>
+      <button class="nav-btn" type="button" data-area="progress">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5V13M12 19.5V5M19 19.5v-9"/></svg>
+        <span>Progresso</span>
+      </button>
+      <button class="nav-btn" type="button" data-area="agenda">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <span>Agenda</span>
+      </button>
+      <button class="nav-btn" type="button" data-area="blocks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+        <span>Bloqueios</span>
+      </button>
+      <button class="nav-btn" type="button" data-area="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
 
-    <!-- Carregando -->
-    <section id="view-loading" class="view" aria-busy="true" aria-label="Carregando">
-      <div class="skeleton" style="height:44px;width:160px"></div>
-      <div class="skeleton" style="height:22px;width:280px;margin-top:14px"></div>
-      <div class="skeleton" style="height:120px;margin-top:44px"></div>
-      <div class="skeleton" style="height:120px;margin-top:20px"></div>
-    </section>
+    <main class="page">
+      <div id="conn-banner" class="banner" role="status" hidden>Sem resposta do serviço. Tentando de novo… Uma sessão em andamento continua protegida.</div>
 
-    <!-- Erro -->
-    <section id="view-error" class="view center-view" hidden>
-      <h1 id="error-title" class="state-title"></h1>
-      <p id="error-text" class="state-text"></p>
-      <button id="error-retry" class="btn btn-primary" type="button">Tentar novamente</button>
-    </section>
-
-    <!-- Tela 1: preparar -->
-    <section id="view-prepare" class="view" hidden>
-      <header class="page-header">
-        <div class="mascot" data-mascot></div>
-        <div>
-          <h1 class="brand">Locke</h1>
-          <p class="tagline">O que vamos proteger hoje?</p>
-        </div>
-      </header>
-
-      <section class="section" aria-labelledby="h-sites">
-        <h2 id="h-sites">Sites</h2>
-        <p class="sub">Endereços que ficarão inacessíveis durante a sessão.</p>
-        <form id="site-form" class="field-row" novalidate>
-          <label class="sr-only" for="site-input">Adicionar site</label>
-          <input id="site-input" class="input" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false">
-          <button class="btn btn-primary" type="submit">Adicionar</button>
-        </form>
-        <p id="site-hint" class="hint" role="status"></p>
-        <ul id="site-list" class="chips" aria-label="Sites bloqueados"></ul>
-        <div id="site-recent" class="suggest" hidden><span class="suggest-label">Recentes:</span><div class="suggest-items"></div></div>
-        <div id="site-suggest" class="suggest" hidden><span class="suggest-label">Sugestões:</span><div class="suggest-items"></div></div>
+      <!-- Carregando -->
+      <section id="view-loading" class="view" aria-busy="true" aria-label="Carregando">
+        <div class="skeleton" style="height:44px;width:160px"></div>
+        <div class="skeleton" style="height:22px;width:280px;margin-top:14px"></div>
+        <div class="skeleton" style="height:120px;margin-top:44px"></div>
+        <div class="skeleton" style="height:120px;margin-top:20px"></div>
       </section>
 
-      <section class="section" aria-labelledby="h-apps">
-        <h2 id="h-apps">Apps</h2>
-        <p class="sub">Programas que serão encerrados e impedidos de abrir.</p>
-        <form id="app-form" class="field-row" novalidate>
-          <label class="sr-only" for="app-input">Adicionar app</label>
-          <input id="app-input" class="input" type="text" placeholder="discord.exe" autocomplete="off" spellcheck="false">
-          <button id="app-pick" class="btn btn-secondary" type="button">Escolher .exe</button>
-          <button class="btn btn-primary" type="submit">Adicionar</button>
-        </form>
-        <p id="app-hint" class="hint" role="status"></p>
-        <ul id="app-list" class="chips" aria-label="Apps bloqueados"></ul>
-        <div id="app-recent" class="suggest" hidden><span class="suggest-label">Recentes:</span><div class="suggest-items"></div></div>
-        <div id="app-suggest" class="suggest" hidden><span class="suggest-label">Sugestões:</span><div class="suggest-items"></div></div>
+      <!-- Erro -->
+      <section id="view-error" class="view center-view" hidden>
+        <h1 id="error-title" class="state-title"></h1>
+        <p id="error-text" class="state-text"></p>
+        <button id="error-retry" class="btn btn-primary" type="button">Tentar novamente</button>
       </section>
 
-      <section class="section" aria-labelledby="h-dur">
-        <h2 id="h-dur">Duração</h2>
-        <p class="sub">Por quanto tempo? O máximo é 8 horas.</p>
-        <div id="presets" class="presets" role="radiogroup" aria-labelledby="h-dur"></div>
-        <div class="custom-duration">
-          <span>Personalizado</span>
-          <label class="sr-only" for="dur-h">Horas</label>
-          <input id="dur-h" class="input" type="number" min="0" max="8" inputmode="numeric" placeholder="0">
-          <span>h</span>
-          <label class="sr-only" for="dur-m">Minutos</label>
-          <input id="dur-m" class="input" type="number" min="0" max="59" inputmode="numeric" placeholder="0">
-          <span>min</span>
-        </div>
-        <p id="dur-hint" class="hint" role="status"></p>
-      </section>
+      <!-- Nova sessão -->
+      <section id="area-session" class="view" hidden>
 
-      <div class="start-area">
-        <button id="start" class="btn btn-primary btn-lg" type="button" disabled>Iniciar bloqueio</button>
-        <p id="start-hint" class="hint" role="status"></p>
-      </div>
+        <div id="session-prepare" class="cols">
+          <div class="col">
+            <header class="page-header">
+              <div class="mascot" data-mascot></div>
+              <div>
+                <h1 class="brand">Locke</h1>
+                <p class="tagline">O que vamos proteger hoje?</p>
+              </div>
+            </header>
+            <div id="notice" class="notice" role="status" hidden></div>
 
-      <section class="section" aria-labelledby="h-sched">
-        <h2 id="h-sched">Planner da semana</h2>
-        <p class="sub">O bloqueio começa sozinho, com os sites e apps das listas acima.</p>
+            <section class="section" aria-labelledby="h-pick">
+              <div class="section-head">
+                <h2 id="h-pick">Perfil de bloqueio</h2>
+                <button class="link" type="button" data-goto="blocks">Editar perfis de bloqueio</button>
+              </div>
+              <div id="profile-pick" class="profile-pick" role="radiogroup" aria-labelledby="h-pick"></div>
+            </section>
 
-        <div class="card calendar">
-          <div class="week-nav">
-            <button id="week-prev" class="week-btn" type="button" aria-label="Semana anterior">‹</button>
-            <span id="week-label" aria-live="polite"></span>
-            <button id="week-today" class="week-btn week-today" type="button">Hoje</button>
-            <button id="week-next" class="week-btn" type="button" aria-label="Próxima semana">›</button>
-          </div>
-          <div id="planner" class="planner"></div>
-        </div>
-        <p class="legend"><span class="key key-routine">Rotina</span><span class="key key-marked">Sessão marcada</span><span class="legend-tip">Clique para remover</span></p>
+            <section class="section" aria-labelledby="h-dur">
+              <h2 id="h-dur">Duração</h2>
+              <p class="sub">Por quanto tempo? O máximo é 8 horas.</p>
+              <div id="presets" class="presets" role="radiogroup" aria-labelledby="h-dur"></div>
+              <div class="custom-duration">
+                <span>Personalizado</span>
+                <label class="sr-only" for="dur-h">Horas</label>
+                <input id="dur-h" class="input" type="number" min="0" max="8" inputmode="numeric" placeholder="0">
+                <span>h</span>
+                <label class="sr-only" for="dur-m">Minutos</label>
+                <input id="dur-m" class="input" type="number" min="0" max="59" inputmode="numeric" placeholder="0">
+                <span>min</span>
+              </div>
+              <p id="dur-hint" class="hint" role="status"></p>
+            </section>
 
-        <div class="card sched-card">
-          <div id="sched-kind" class="segmented" role="radiogroup" aria-label="Tipo de agendamento">
-            <button type="button" role="radio" data-kind="marked" aria-checked="true">Sessão marcada <small>uma vez</small></button>
-            <button type="button" role="radio" data-kind="routine" aria-checked="false">Rotina <small>toda semana</small></button>
-          </div>
-          <form id="sched-form" class="sched-form" novalidate>
-            <div id="sched-days" class="weekdays" role="group" aria-label="Dias da semana" hidden></div>
-            <div class="sched-fields">
-              <label id="sched-date-wrap">Data<input id="sched-date" class="input" type="date"></label>
-              <label>Início<input id="sched-start" class="input" type="time"></label>
-              <label>Fim<input id="sched-end" class="input" type="time"></label>
+            <section class="section" aria-labelledby="h-when">
+              <h2 id="h-when">Quando</h2>
+              <div id="when" class="segmented" role="radiogroup" aria-labelledby="h-when">
+                <button type="button" role="radio" data-when="now" aria-checked="true">Agora</button>
+                <button type="button" role="radio" data-when="later" aria-checked="false">Marcar horário <small>uma vez</small></button>
+              </div>
+              <div id="when-fields" class="sched-fields when-fields" hidden>
+                <label>Data<input id="when-date" class="input" type="date"></label>
+                <label>Início<input id="when-time" class="input" type="time"></label>
+              </div>
+            </section>
+
+            <div class="start-area">
+              <button id="start" class="btn btn-primary btn-lg" type="button" disabled>Iniciar bloqueio</button>
+              <p id="start-hint" class="hint" role="status"></p>
             </div>
-            <button class="btn btn-primary" type="submit">Agendar</button>
-          </form>
-          <p id="sched-hint" class="hint" role="status"></p>
+          </div>
+
+          <div class="col">
+            <section class="section section-first" aria-labelledby="h-check">
+              <div class="section-head">
+                <h2 id="h-check">Checklist</h2>
+                <button class="link" type="button" data-goto="checklist">Editar checklist</button>
+              </div>
+              <p class="sub">Aparece durante a sessão. O que você concluir sai da lista e vai para o Progresso.</p>
+              <div id="checklist-view" class="card checklist"></div>
+            </section>
+          </div>
+        </div>
+
+        <div id="session-active" class="cols" hidden>
+          <div class="col center-col">
+            <div id="wait-note" class="notice" role="status" hidden></div>
+            <div class="mascot mascot-lg" data-mascot></div>
+            <div class="ring">
+              <svg viewBox="0 0 300 300" aria-hidden="true">
+                <circle class="track" cx="150" cy="150" r="140"></circle>
+                <circle id="ring-progress" class="progress" cx="150" cy="150" r="140"></circle>
+              </svg>
+              <div id="countdown" class="time" role="timer" aria-live="off">00:00:00</div>
+            </div>
+            <p id="ends-at" class="ends"></p>
+            <p class="support">Respire. Volte para o que importa.</p>
+            <section class="blocked" aria-label="Itens bloqueados">
+              <div id="blocked-sites-wrap"><h3>Sites</h3><ul id="blocked-sites" class="chips"></ul></div>
+              <div id="blocked-apps-wrap"><h3>Apps</h3><ul id="blocked-apps" class="chips"></ul></div>
+            </section>
+          </div>
+          <div class="col">
+            <section class="section section-first" aria-labelledby="h-check-live">
+              <h2 id="h-check-live">Checklist</h2>
+              <p class="sub">Marque o que concluir. A lista é atualizada quando a sessão acabar.</p>
+              <div id="checklist-session" class="card checklist"></div>
+              <p id="checklist-session-hint" class="hint" role="status"></p>
+            </section>
+          </div>
+        </div>
+
+        <div id="session-done" class="center-view" hidden>
+          <div class="done-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          </div>
+          <h1>Sessão concluída</h1>
+          <p class="lead">Você manteve o foco. Os bloqueios foram liberados.</p>
+          <div class="card done-summary"><dl id="done-summary" class="summary"></dl></div>
+          <button id="new-session" class="btn btn-primary" type="button">Nova sessão</button>
         </div>
       </section>
-    </section>
 
-    <!-- Tela 2: sessão ativa -->
-    <section id="view-active" class="view center-view" hidden>
-      <div id="active-banner" class="banner" role="status" hidden></div>
-      <div class="mascot mascot-lg" data-mascot></div>
-      <div class="ring">
-        <svg viewBox="0 0 300 300" aria-hidden="true">
-          <circle class="track" cx="150" cy="150" r="140"></circle>
-          <circle id="ring-progress" class="progress" cx="150" cy="150" r="140"></circle>
-        </svg>
-        <div id="countdown" class="time" role="timer" aria-live="off">00:00:00</div>
-      </div>
-      <p id="ends-at" class="ends"></p>
-      <p class="support">Respire. Volte para o que importa.</p>
-      <section class="blocked" aria-label="Itens bloqueados">
-        <div id="blocked-sites-wrap"><h3>Sites</h3><ul id="blocked-sites" class="chips"></ul></div>
-        <div id="blocked-apps-wrap"><h3>Apps</h3><ul id="blocked-apps" class="chips"></ul></div>
+      <!-- Checklist -->
+      <section id="area-checklist" class="view" hidden>
+        <header class="area-head">
+          <h1>Checklist</h1>
+          <p class="tagline">O que fazer nas próximas sessões. Digite e use o teclado para organizar.</p>
+        </header>
+        <div class="cols cols-agenda">
+          <div class="col">
+            <p id="cl-lock" class="notice notice-warn" hidden>Durante a sessão, a lista principal fica travada. Marque e adicione itens na tela da <button class="link" type="button" data-goto="session">Nova sessão</button>; ela é atualizada quando a sessão acabar.</p>
+            <div id="outline" class="card outline" aria-label="Checklist"></div>
+            <div class="ol-actions">
+              <button id="cl-add-item" class="btn btn-secondary" type="button">+ Item</button>
+              <button id="cl-add-cat" class="btn btn-secondary" type="button">+ Categoria</button>
+              <p id="cl-status" class="hint" role="status"></p>
+            </div>
+          </div>
+          <aside class="col">
+            <div class="card shortcuts">
+              <h2 class="card-title">Atalhos</h2>
+              <dl>
+                <div><dt><kbd>Enter</kbd></dt><dd>Confirma e começa um item novo logo abaixo</dd></div>
+                <div><dt><kbd>Shift</kbd> + <kbd>Enter</kbd></dt><dd>Confirma e começa uma categoria nova</dd></div>
+                <div><dt><kbd>Backspace</kbd></dt><dd>Numa linha vazia, apaga a linha</dd></div>
+                <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Passa para a linha de cima ou de baixo</dd></div>
+              </dl>
+              <p class="sub">Salva sozinho. Os itens que você marcar numa sessão saem daqui e vão para o Progresso.</p>
+            </div>
+          </aside>
+        </div>
       </section>
-    </section>
 
-    <!-- Tela 3: concluída -->
-    <section id="view-done" class="view center-view" hidden>
-      <div class="done-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-      </div>
-      <h1>Sessão concluída</h1>
-      <p class="lead">Você manteve o foco. Os bloqueios foram liberados.</p>
-      <div class="card done-summary"><dl id="done-summary" class="summary"></dl></div>
-      <button id="new-session" class="btn btn-primary" type="button">Nova sessão</button>
-    </section>
+      <!-- Progresso -->
+      <section id="area-progress" class="view" hidden>
+        <header class="area-head">
+          <h1>Progresso</h1>
+          <p class="tagline">Seu foco, semana a semana.</p>
+        </header>
+        <div class="week-nav week-nav-bare">
+          <button id="p-prev" class="week-btn" type="button" aria-label="Semana anterior">‹</button>
+          <span id="p-label" aria-live="polite"></span>
+          <button id="p-today" class="week-btn week-today" type="button">Esta semana</button>
+          <button id="p-next" class="week-btn" type="button" aria-label="Próxima semana">›</button>
+        </div>
+        <div class="tiles">
+          <div class="card tile">
+            <span class="tile-label">Tempo focado</span>
+            <strong id="p-total" class="tile-value"></strong>
+            <div class="meter" aria-hidden="true"><div id="p-meter"></div></div>
+            <span id="p-goal" class="tile-sub"></span>
+          </div>
+          <div class="card tile">
+            <span class="tile-label">Sequência</span>
+            <strong id="p-streak" class="tile-value"></strong>
+            <span class="tile-sub">dias seguidos com foco</span>
+          </div>
+          <div class="card tile">
+            <span class="tile-label">Tarefas concluídas</span>
+            <strong id="p-tasks" class="tile-value"></strong>
+            <span id="p-sessions-count" class="tile-sub"></span>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <h2 class="card-title">Horas por dia</h2>
+          <div id="p-bars" class="bars"></div>
+        </div>
+        <div class="cols">
+          <section class="col section" aria-labelledby="h-p-sessions">
+            <h2 id="h-p-sessions">Sessões</h2>
+            <ul id="p-sessions" class="history-list"></ul>
+          </section>
+          <section class="col section" aria-labelledby="h-p-tasks">
+            <h2 id="h-p-tasks">Tarefas concluídas</h2>
+            <div id="p-tasklist"></div>
+          </section>
+        </div>
+      </section>
 
-  </main>
+      <!-- Agenda -->
+      <section id="area-agenda" class="view" hidden>
+        <header class="area-head">
+          <h1>Agenda</h1>
+          <p class="tagline">Rotinas e sessões marcadas começam sozinhas, depois do Aviso prévio.</p>
+        </header>
+        <div class="cols cols-agenda">
+          <div class="col">
+            <div class="card calendar">
+              <div class="week-nav">
+                <button id="week-prev" class="week-btn" type="button" aria-label="Semana anterior">‹</button>
+                <span id="week-label" aria-live="polite"></span>
+                <button id="week-today" class="week-btn week-today" type="button">Hoje</button>
+                <button id="week-next" class="week-btn" type="button" aria-label="Próxima semana">›</button>
+              </div>
+              <div id="planner" class="planner"></div>
+            </div>
+            <p class="legend"><span class="key key-routine">Rotina</span><span class="key key-marked">Sessão marcada</span><span class="legend-tip">Clique num horário para editar</span></p>
+          </div>
+          <div class="col">
+            <div class="card sched-card">
+              <h2 id="sched-title" class="card-title">Novo horário</h2>
+              <div id="sched-kind" class="segmented" role="radiogroup" aria-label="Tipo de agendamento">
+                <button type="button" role="radio" data-kind="marked" aria-checked="true">Sessão marcada <small>uma vez</small></button>
+                <button type="button" role="radio" data-kind="routine" aria-checked="false">Rotina <small>toda semana</small></button>
+              </div>
+              <form id="sched-form" class="sched-form" novalidate>
+                <label class="field">Perfil de bloqueio<select id="sched-profile" class="input"></select></label>
+                <div id="sched-days" class="weekdays" role="group" aria-label="Dias da semana" hidden></div>
+                <div class="sched-fields">
+                  <label id="sched-date-wrap">Data<input id="sched-date" class="input" type="date"></label>
+                  <label>Início<input id="sched-start" class="input" type="time"></label>
+                  <label>Fim<input id="sched-end" class="input" type="time"></label>
+                </div>
+                <div class="form-actions">
+                  <button id="sched-delete" class="btn btn-danger" type="button" hidden>Apagar</button>
+                  <button id="sched-cancel" class="btn btn-secondary" type="button" hidden>Cancelar</button>
+                  <button id="sched-submit" class="btn btn-primary" type="submit">Agendar</button>
+                </div>
+              </form>
+              <p id="sched-hint" class="hint" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bloqueios -->
+      <section id="area-blocks" class="view" hidden>
+        <header class="area-head">
+          <h1>Bloqueios</h1>
+          <p class="tagline">Perfis com os sites e apps de cada tipo de sessão.</p>
+        </header>
+        <div id="profile-tabs" class="tabs" role="tablist" aria-label="Perfis de bloqueio"></div>
+        <div class="card profile-editor">
+          <div class="profile-name-row">
+            <label class="field">Nome do perfil<input id="profile-name" class="input" type="text" maxlength="40" autocomplete="off"></label>
+            <button id="profile-delete" class="btn btn-danger" type="button">Apagar perfil</button>
+          </div>
+          <p id="profile-hint" class="hint" role="status"></p>
+          <div class="cols">
+            <section class="col" aria-labelledby="h-sites">
+              <h2 id="h-sites">Sites</h2>
+              <p class="sub">Ficam inacessíveis durante a sessão.</p>
+              <form id="site-form" class="field-row" novalidate>
+                <label class="sr-only" for="site-input">Adicionar site</label>
+                <input id="site-input" class="input" type="text" placeholder="exemplo.com" autocomplete="off" spellcheck="false">
+                <button class="btn btn-primary" type="submit">Adicionar</button>
+              </form>
+              <p id="site-hint" class="hint" role="status"></p>
+              <ul id="site-list" class="chips" aria-label="Sites bloqueados"></ul>
+              <div id="site-recent" class="suggest" hidden><span class="suggest-label">Recentes:</span><div class="suggest-items"></div></div>
+              <div id="site-suggest" class="suggest" hidden><span class="suggest-label">Sugestões:</span><div class="suggest-items"></div></div>
+            </section>
+            <section class="col" aria-labelledby="h-apps">
+              <h2 id="h-apps">Apps</h2>
+              <p class="sub">Escolha o que acontece quando a sessão começa. A regra vale para o app em todos os perfis.</p>
+              <form id="app-form" class="field-row" novalidate>
+                <label class="sr-only" for="app-input">Adicionar app</label>
+                <input id="app-input" class="input" type="text" placeholder="discord.exe" autocomplete="off" spellcheck="false">
+                <button id="app-pick" class="btn btn-secondary" type="button">Escolher .exe</button>
+                <button class="btn btn-primary" type="submit">Adicionar</button>
+              </form>
+              <p id="app-hint" class="hint" role="status"></p>
+              <ul id="app-list" class="app-list" aria-label="Apps bloqueados"></ul>
+              <div id="app-recent" class="suggest" hidden><span class="suggest-label">Recentes:</span><div class="suggest-items"></div></div>
+              <div id="app-suggest" class="suggest" hidden><span class="suggest-label">Sugestões:</span><div class="suggest-items"></div></div>
+              <dl class="rule-help">
+                <div><dt>Encerrar na hora</dt><dd>Fecha o app quando a sessão começa.</dd></div>
+                <div><dt>Esperar fechar</dt><dd>Deixa o app aberto até você fechá-lo e, depois disso, não deixa reabrir. Use em jogos online para não levar punição por abandonar a partida.</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ajustes -->
+      <section id="area-settings" class="view" hidden>
+        <header class="area-head">
+          <h1>Ajustes</h1>
+          <p class="tagline">Aparência, notificações, inicialização e metas.</p>
+        </header>
+        <div class="settings">
+          <section class="card settings-group" aria-labelledby="h-s-look">
+            <h2 id="h-s-look" class="card-title">Aparência</h2>
+            <div class="setting"><span><strong>Tema</strong><small>“Sistema” acompanha o modo claro ou escuro do Windows.</small></span>
+              <div id="s-theme" class="segmented segmented-sm" role="radiogroup" aria-label="Tema">
+                <button type="button" role="radio" data-theme-choice="system">Sistema</button>
+                <button type="button" role="radio" data-theme-choice="light">Claro</button>
+                <button type="button" role="radio" data-theme-choice="dark">Escuro</button>
+              </div></div>
+          </section>
+          <section class="card settings-group" aria-labelledby="h-s-notify">
+            <h2 id="h-s-notify" class="card-title">Notificações</h2>
+            <label class="setting"><span><strong>Aviso prévio</strong><small>Notifica antes de uma rotina ou sessão marcada começar.</small></span>
+              <input id="s-notify" class="switch" type="checkbox" role="switch"></label>
+            <div class="setting"><span><strong>Antecedência</strong><small>Quanto tempo antes o aviso chega.</small></span>
+              <div id="s-lead" class="segmented segmented-sm" role="radiogroup" aria-label="Antecedência do aviso">
+                <button type="button" role="radio" data-lead="5">5 min</button>
+                <button type="button" role="radio" data-lead="10">10 min</button>
+                <button type="button" role="radio" data-lead="15">15 min</button>
+              </div></div>
+          </section>
+          <section class="card settings-group" aria-labelledby="h-s-start">
+            <h2 id="h-s-start" class="card-title">Inicialização e janela</h2>
+            <label class="setting"><span><strong>Abrir com o Windows</strong><small id="s-autostart-note">Necessário para receber o Aviso prévio.</small></span>
+              <input id="s-autostart" class="switch" type="checkbox" role="switch"></label>
+            <label class="setting"><span><strong>Começar minimizado</strong><small>Ao abrir com o Windows, fica só na bandeja, ao lado do relógio.</small></span>
+              <input id="s-hidden" class="switch" type="checkbox" role="switch"></label>
+            <label class="setting"><span><strong>Fechar vai para a bandeja</strong><small>O X esconde a janela; para sair, use “Sair” no ícone da bandeja.</small></span>
+              <input id="s-tray" class="switch" type="checkbox" role="switch"></label>
+          </section>
+          <section class="card settings-group" aria-labelledby="h-s-goal">
+            <h2 id="h-s-goal" class="card-title">Meta</h2>
+            <label class="setting"><span><strong>Meta semanal</strong><small>Horas de foco por semana, mostradas no Progresso.</small></span>
+              <span class="goal-input"><input id="s-goal" class="input" type="number" min="1" max="80" inputmode="numeric"> h</span></label>
+          </section>
+          <p id="settings-hint" class="hint" role="status"></p>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <div id="modal-root"></div>
 
@@ -181,5 +412,12 @@
   <script src="js/ui.js"></script>
   <script src="js/api.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/checklist.js"></script>
+  <script src="js/checklist-editor.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/agenda.js"></script>
+  <script src="js/blocks.js"></script>
+  <script src="js/settings.js"></script>
 </body>
 </html>

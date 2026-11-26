@@ -13,27 +13,33 @@
   font-display: swap;
 }
 
+/* Paleta do Claude. Cada cor: light-dark(claro, escuro).
+   O tema segue o Windows; data-theme="light" | "dark" no <html> força um dos dois (Ajustes). */
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
 
-  --bg: #1c1c1a;
-  --surface: #2a2a28;
-  --border: #3f3f3e;
-  --text: #f0f0f0;
-  --text-2: #9ca3af;
-  --text-disabled: #6b6b68;
-  --accent: #DE7C5A;
-  --accent-hover: #c46849;
+  --bg: light-dark(#F5F4ED, #1c1c1a);
+  --surface: light-dark(#FFFFFF, #2a2a28);
+  --border: light-dark(#E3E1D7, #3f3f3e);
+  --text: light-dark(#141413, #f0f0f0);
+  --text-2: light-dark(#6B6A64, #9ca3af);
+  --text-disabled: light-dark(#A8A69E, #6b6b68);
+  --accent: light-dark(#C96442, #DE7C5A);
+  --accent-hover: light-dark(#B05730, #c46849);
+  --accent-text: light-dark(#A8502F, #DE7C5A);   /* texto pequeno em terracota com contraste AA no creme */
+  --accent-soft: light-dark(rgba(201, 100, 66, 0.10), rgba(222, 124, 90, 0.12));
+  --accent-tint: light-dark(rgba(201, 100, 66, 0.16), rgba(222, 124, 90, 0.22));
   --on-accent: #FFFFFF;
-  --error: #ff6b6b;
-  --danger-bg: #3f2a2a;
-  --success: #8fb58a;
-  --overlay: rgba(0, 0, 0, 0.6);
+  --error: light-dark(#B53333, #ff6b6b);
+  --danger-bg: light-dark(#F7E4E0, #3f2a2a);
+  --success: light-dark(#5E7E4A, #8fb58a);
+  --divider-soft: light-dark(rgba(20, 20, 19, 0.06), rgba(255, 255, 255, 0.04));
+  --overlay: light-dark(rgba(20, 20, 19, 0.35), rgba(0, 0, 0, 0.6));
 
   --radius: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow: light-dark(0 1px 2px rgba(20, 20, 19, 0.06), 0 1px 2px rgba(0, 0, 0, 0.2));
 
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
@@ -41,3 +47,5 @@
   --t: 180ms ease;
   --content-width: 600px;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

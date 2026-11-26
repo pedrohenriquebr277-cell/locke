@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import desktop
 from backend_client import Backend, Result
 
 
@@ -11,32 +12,56 @@ class Api:
         self._test_mode = test_mode
         self._maximized = False
         self._fullscreen = False
+        self._window = None
+        self._tray = None
+        self.minimized = False
+        self.quitting = False
 
-    def _window(self):
-        import webview
+    def attach(self, window, tray) -> None:
+        self._window, self._tray = window, tray
 
-        return webview.windows[0] if webview.windows else None
+    def _to_tray(self) -> bool:
+        return bool(self._tray) and not self.quitting and desktop.load_settings()["close_to_tray"]
+
+    def on_closing(self):
+        """Alt+F4 e afins: com a bandeja ativa, esconde em vez de fechar."""
+        if self._to_tray():
+            self._window.hide()
+            return False
+        return True
+
+    def show(self) -> None:
+        if self._window:
+            self._window.show()
+            if self.minimized:
+                self._window.restore()
 
     def win_minimize(self) -> Result:
-        if (win := self._window()):
-            win.minimize()
+        if self._window:
+            self._window.minimize()
         return {"ok": True}
 
     def win_toggle_maximize(self) -> Result:
-        if (win := self._window()):
-            win.restore() if self._maximized else win.maximize()
+        if self._window:
+            self._window.restore() if self._maximized else self._window.maximize()
             self._maximized = not self._maximized
         return {"ok": True, "maximized": self._maximized}
 
     def win_toggle_fullscreen(self) -> Result:
-        if (win := self._window()):
-            win.toggle_fullscreen()
+        if self._window:
+            self._window.toggle_fullscreen()
             self._fullscreen = not self._fullscreen
         return {"ok": True, "fullscreen": self._fullscreen}
 
     def win_close(self) -> Result:
-        if (win := self._window()):
-            win.destroy()
+        if self._window:
+            if self._to_tray():
+                self._window.hide()
+            else:
+                self.quitting = True
+                if self._tray:
+                    self._tray.stop()
+                self._window.destroy()
         return {"ok": True}
 
     def _guard(self, fn, *args) -> Result:
@@ -46,7 +71,24 @@ class Api:
             return {"ok": False, "error": "service_unavailable", "message": str(exc)}
 
     def app_info(self) -> Result:
-        return {"ok": True, "test_mode": self._test_mode}
+        return {"ok": True, "test_mode": self._test_mode, "tray": bool(self._tray)}
+
+    def get_settings(self) -> Result:
+        return {"ok": True, "settings": {**desktop.load_settings(), "autostart": desktop.autostart_enabled()},
+                "autostart_available": desktop.autostart_available()}
+
+    def save_settings(self, raw) -> Result:
+        settings = desktop.clean_settings(raw)
+        if settings is None:
+            return {"ok": False, "error": "invalid"}
+        try:
+            desktop.save_settings(settings)
+            if "autostart" in raw or "start_hidden" in raw:
+                wanted = raw.get("autostart", desktop.autostart_enabled())
+                desktop.set_autostart(bool(wanted), settings["start_hidden"])
+        except OSError as exc:
+            return {"ok": False, "error": "invalid", "message": str(exc)}
+        return self.get_settings()
 
     def get_state(self) -> Result:
         return self._guard(self._backend.get_state)
@@ -54,14 +96,23 @@ class Api:
     def get_config(self) -> Result:
         return self._guard(self._backend.get_config)
 
-    def save_config(self, sites, apps) -> Result:
-        return self._guard(self._backend.save_config, list(sites), list(apps))
+    def get_history(self) -> Result:
+        return self._guard(self._backend.get_history)
+
+    def save_profiles(self, profiles, app_rules) -> Result:
+        return self._guard(self._backend.save_profiles, list(profiles), dict(app_rules))
 
     def save_schedules(self, schedules) -> Result:
         return self._guard(self._backend.save_schedules, list(schedules))
 
-    def start_block(self, duration_seconds) -> Result:
-        return self._guard(self._backend.start_block, duration_seconds)
+    def save_checklist(self, categories, items) -> Result:
+        return self._guard(self._backend.save_checklist, list(categories), list(items))
+
+    def update_session_checklist(self, items) -> Result:
+        return self._guard(self._backend.update_session_checklist, list(items))
+
+    def start_block(self, duration_seconds, profile) -> Result:
+        return self._guard(self._backend.start_block, duration_seconds, profile)
 
     def pick_executable(self) -> Result:
         return self._guard(self._backend.pick_executable)

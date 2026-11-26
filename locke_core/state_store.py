@@ -18,11 +18,17 @@ class StateStore:
                 data = {}
         except (OSError, ValueError):
             data = {}
-        data.setdefault("sites", [])
-        data.setdefault("apps", [])
+        # Versões até 1.1 tinham uma lista única de sites/apps: vira o perfil "Padrão".
+        sites, apps = data.pop("sites", []), data.pop("apps", [])
+        if not data.get("profiles"):
+            data["profiles"] = [{"id": "padrao", "name": "Padrão", "sites": sites, "apps": apps}]
+        for s in data.setdefault("schedules", []):
+            s.setdefault("profile", data["profiles"][0]["id"])
+        data.setdefault("app_rules", {})
+        data.setdefault("checklist", {"categories": [], "items": []})
+        data.setdefault("history", [])
         data.setdefault("recent_sites", [])
         data.setdefault("recent_apps", [])
-        data.setdefault("schedules", [])
         data.setdefault("block", None)
         data.setdefault("completed", None)
         return data

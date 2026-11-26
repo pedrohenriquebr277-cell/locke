@@ -102,8 +102,57 @@
       .sort((a, b) => a.start.localeCompare(b.start));
   }
 
+  const hhmm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function profileSummary(p) {
+    const parts = [];
+    if (p.sites.length) parts.push(p.sites.length + (p.sites.length === 1 ? " site" : " sites"));
+    if (p.apps.length) parts.push(p.apps.length + (p.apps.length === 1 ? " app" : " apps"));
+    return parts.join(" · ") || "Vazio";
+  }
+
+  // "hoje", "amanhã" ou "sex 28/11".
+  function dayLabel(epochMs, nowMs) {
+    const d = new Date(epochMs), n = new Date(nowMs);
+    const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+    if (diff === 0) return "hoje";
+    if (diff === 1) return "amanhã";
+    return DAYS[(d.getDay() + 6) % 7].toLowerCase() + " " + brDate(isoDate(d));
+  }
+
+  // Horas por dia, sessões e tarefas de uma semana (7 datas) do histórico.
+  function weekStats(history, week) {
+    const isos = week.map(isoDate);
+    const perDay = isos.map(() => 0);
+    const sessions = [], tasks = [];
+    history.forEach((h) => {
+      const i = isos.indexOf(isoDate(new Date(h.started_at * 1000)));
+      if (i < 0) return;
+      perDay[i] += h.seconds;
+      sessions.push(h);
+      tasks.push(...h.tasks);
+    });
+    sessions.sort((a, b) => a.started_at - b.started_at);
+    return { perDay, total: perDay.reduce((a, b) => a + b, 0), sessions, tasks };
+  }
+
+  // Dias seguidos com ao menos uma sessão, até hoje (ou até ontem, se hoje ainda não teve).
+  function streak(history, now) {
+    const days = new Set(history.map((h) => isoDate(new Date(h.started_at * 1000))));
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!days.has(isoDate(d))) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (days.has(isoDate(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+
   const api = {
     DAYS, formatSchedule, isoDate, brDate, weekDates, eventsOn,
+    hhmm, newId, profileSummary, dayLabel, weekStats, streak,
     MAX_SECONDS, normalizeDomain, normalizeExe, hasItem, customSeconds,
     checkDuration, formatClock, formatDuration, formatTimeOfDay,
   };

@@ -3,7 +3,7 @@
 Set-Location (Join-Path $PSScriptRoot "..")
 
 python -m PyInstaller --noconfirm --onefile --noconsole --name Locke --icon icon.ico `
-    --add-data "web;web" --add-data "icon.ico;." main.py
+    --add-data "web;web" --add-data "icon.ico;." --hidden-import pystray._win32 main.py
 python -m PyInstaller --noconfirm --onefile --console --name LockeService --icon icon.ico `
     --hidden-import win32timezone locke_service.py
 

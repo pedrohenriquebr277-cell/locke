@@ -19,30 +19,41 @@ Result = dict[str, Any]
 
 class Backend:
     def get_state(self) -> Result:
-        """{ok, active, ends_at (epoch s), server_now (epoch s), total_seconds,
-        blocked_sites, blocked_apps, completed, apps_terminated | None}.
+        """{ok, active, ends_at (epoch s), server_now (epoch s), total_seconds, profile,
+        blocked_sites, blocked_apps, waiting, wait_apps, checklist (rascunho da sessão),
+        completed, apps_terminated | None, tasks_done | None,
+        next_start: {starts_at, ends_at, profile} | None (próximo horário agendado, até amanhã)}.
 
         `completed` fica True após o fim de um bloqueio, até ack_completed()."""
         raise NotImplementedError
 
     def get_config(self) -> Result:
-        """{ok, sites, apps, recent_sites, recent_apps, schedules}
-
-        recent_* são os últimos itens já bloqueados em sessões iniciadas (mais
-        recente primeiro), mesmo que tenham sido removidos da lista atual."""
+        """{ok, profiles: [{id, name, sites, apps}], app_rules: {exe: "kill" | "wait"},
+        recent_sites, recent_apps, schedules, checklist: {categories, items}}"""
         raise NotImplementedError
 
-    def save_config(self, sites: list[str], apps: list[str]) -> Result:
-        """Persiste as listas. Deve recusar (error="block_active") durante um bloqueio."""
+    def get_history(self) -> Result:
+        """{ok, history: [{started_at, seconds, profile, scheduled, apps_terminated, tasks}]}"""
+        raise NotImplementedError
+
+    def save_profiles(self, profiles: list[dict], app_rules: dict) -> Result:
+        """Perfis de bloqueio e a regra de cada app ("kill" = encerrar na hora, "wait" = Esperar fechar)."""
         raise NotImplementedError
 
     def save_schedules(self, schedules: list[dict]) -> Result:
-        """Persiste rotinas [{days, start, end}] e sessões marcadas [{date, start, end}].
-        Recusa durante um bloqueio."""
+        """Rotinas [{days, start, end, profile}] e sessões marcadas [{date, start, end, profile}]."""
         raise NotImplementedError
 
-    def start_block(self, duration_seconds: int) -> Result:
-        """Inicia o bloqueio com a configuração salva. O backend decide se aceita."""
+    def save_checklist(self, categories: list[dict], items: list[dict]) -> Result:
+        """Lista principal da checklist. Recusa (block_active) durante uma sessão."""
+        raise NotImplementedError
+
+    def update_session_checklist(self, items: list[dict]) -> Result:
+        """Rascunho da checklist da sessão [{id, text, category, done}]."""
+        raise NotImplementedError
+
+    def start_block(self, duration_seconds: int, profile: str) -> Result:
+        """Inicia o bloqueio com o perfil escolhido. O backend decide se aceita."""
         raise NotImplementedError
 
     def pick_executable(self) -> Result:

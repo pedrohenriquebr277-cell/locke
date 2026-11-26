@@ -17,14 +17,23 @@ Bloqueador de sites e aplicativos para Windows 10/11. Você escolhe o que proteg
 - **Serviço** (`locke_service.py`, `locke_core/`): roda em segundo plano, inicia com o Windows e mantém o bloqueio mesmo com o app fechado. Reaplica o bloco do `hosts` a cada segundo, encerra os processos da lista e, durante a sessão, trava a própria parada pelo gerenciador de serviços.
 - **Contrato** (`backend_client.py`): a interface só conhece essa camada. `get_backend()` escolhe o serviço real (`backend_real.py`) ou o mock (`backend_mock.py`).
 
-## Horários agendados
+## Áreas do app
 
-No **Planner da semana**, na tela inicial, há dois tipos de agendamento, de até 8 h cada:
+- **Nova sessão:** escolha um perfil de bloqueio e a duração, e comece agora ou marque um horário. A checklist fica ao lado. Durante a sessão, você marca os itens e pode adicionar novos.
+- **Progresso:** tempo focado por semana (com meta), sequência de dias, horas por dia, sessões e tarefas concluídas por categoria.
+- **Agenda:** calendário semanal para criar, editar e apagar agendamentos, de até 8 h cada:
+  - **Sessão marcada:** acontece uma vez, numa data específica.
+  - **Rotina:** repete toda semana nos dias escolhidos.
+- **Bloqueios:** perfis de bloqueio (ex.: Estudo, Sem jogos), com sites, apps e a regra de cada app:
+  - **Encerrar na hora:** fecha o app quando a sessão começa.
+  - **Esperar fechar:** deixa o app aberto até você fechá-lo e só então passa a bloqueá-lo. Os executáveis da Riot vêm assim por padrão, para não interromper uma partida. A regra vale para o grupo: o bloqueio desses apps começa quando nenhum deles estiver aberto.
+- **Ajustes:** Aviso prévio (5, 10 ou 15 min), abrir com o Windows, começar minimizado, fechar para a bandeja e meta semanal.
 
-- **Sessão marcada:** acontece uma vez, numa data específica.
-- **Rotina:** repete toda semana nos dias escolhidos.
+**Aviso prévio:** antes de uma rotina ou sessão marcada, chega uma notificação do Windows e a tela Nova sessão mostra a contagem. O bloqueio começa no horário marcado. O aviso sai do ícone da bandeja, então só chega com o Locke aberto (por isso ele abre com o Windows).
 
-Os dois usam os sites e apps das listas no momento em que começam. Um horário criado já em andamento só vale da próxima vez, e é preciso haver ao menos 15 minutos livres entre os horários. Se o PC ligar no meio de um horário, o bloqueio vale pelo tempo restante.
+**Checklist:** a lista principal só muda quando a sessão acaba. Os itens marcados saem da lista e vão para o Progresso, e os itens novos da sessão ficam para a próxima.
+
+**Regras da agenda:** um agendamento criado já em andamento só vale da próxima vez, e é preciso haver ao menos 15 minutos livres entre eles. Se o PC ligar no meio de um horário, o bloqueio vale pelo tempo restante.
 
 ## Instalação (usuário)
 
@@ -36,7 +45,9 @@ Para remover: Configurações → Aplicativos → Locke → Desinstalar. Não fu
 
 Sem o instalador, também dá para usar `scripts\instalar_servico.ps1` / `scripts\desinstalar_servico.ps1` (PowerShell como administrador, com os `.exe` na mesma pasta).
 
-O parâmetro `--teste` abre o app com a duração de 1 minuto, para validar.
+Para atualizar, rode o `LockeSetup.exe` novo por cima (fora de uma sessão). Seus perfis, agenda, checklist e histórico continuam.
+
+O parâmetro `--teste` abre o app com a duração de 1 minuto, para validar. `--bandeja` abre só o ícone da bandeja.
 
 ## Desenvolvimento
 
@@ -74,6 +85,7 @@ Gera `dist\Locke.exe` e `dist\LockeService.exe` com PyInstaller e o instalador `
 
 ```
 main.py, api.py         interface (pywebview) e ponte JS → backend
+desktop.py              bandeja, notificações, ajustes e início com o Windows
 backend_client.py       contrato + get_backend() (único ponto de troca)
 backend_real.py         cliente do serviço
 backend_mock.py         backend de mentira, só para desenvolver

@@ -35,14 +35,23 @@ class MockBackend(Backend):
     def get_config(self) -> Result:
         return self._simulated_error() or self._ctrl.get_config()
 
-    def save_config(self, sites, apps) -> Result:
-        return self._simulated_error() or self._ctrl.save_config(sites, apps)
+    def get_history(self) -> Result:
+        return self._simulated_error() or self._ctrl.get_history()
+
+    def save_profiles(self, profiles, app_rules) -> Result:
+        return self._simulated_error() or self._ctrl.save_profiles(profiles, app_rules)
 
     def save_schedules(self, schedules) -> Result:
         return self._simulated_error() or self._ctrl.save_schedules(schedules)
 
-    def start_block(self, duration_seconds) -> Result:
-        return self._simulated_error() or self._ctrl.start_block(duration_seconds)
+    def save_checklist(self, categories, items) -> Result:
+        return self._simulated_error() or self._ctrl.save_checklist(categories, items)
+
+    def update_session_checklist(self, items) -> Result:
+        return self._simulated_error() or self._ctrl.update_session_checklist(items)
+
+    def start_block(self, duration_seconds, profile) -> Result:
+        return self._simulated_error() or self._ctrl.start_block(duration_seconds, profile)
 
     def pick_executable(self) -> Result:
         return pick_executable_dialog()

@@ -49,6 +49,10 @@ class Base(unittest.TestCase):
     def hosts_text(self):
         return self.hosts_path.read_bytes().decode("utf-8")
 
+    def lists(self, sites, apps, rules=None):
+        """Grava o perfil padrão."""
+        return self.ctrl.save_profiles([{"id": "padrao", "name": "Padrão", "sites": sites, "apps": apps}], rules or {})
+
 
 class HostsTest(Base):
     def test_apply_is_idempotent_and_clear_restores_original(self):
@@ -74,7 +78,7 @@ class HostsTest(Base):
 
 class EnforcementTest(Base):
     def test_full_session(self):
-        self.ctrl.save_config(["youtube.com"], ["discord.exe"])
+        self.lists(["youtube.com"], ["discord.exe"])
         self.assertTrue(self.ctrl.start_block(60)["ok"])
         self.assertIn("0.0.0.0 youtube.com", self.hosts_text())  # aplicado já no início
         self.assertTrue(self.procs[0].killed)
@@ -88,25 +92,87 @@ class EnforcementTest(Base):
         self.assertEqual(st["apps_terminated"], 1)
 
     def test_resume_after_restart_and_cleanup_when_idle(self):
-        self.ctrl.save_config(["a.com"], [])
+        self.lists(["a.com"], [])
         self.ctrl.start_block(60)
         self.hosts_path.write_text(ORIGINAL)  # serviço reiniciado, hosts adulterado
         self.enf.tick()
         self.assertIn("0.0.0.0 a.com", self.hosts_text())
 
     def test_validation_and_protected_apps(self):
-        self.assertEqual(self.ctrl.save_config(["bad domain\n0.0.0.0 x"], [])["error"], "invalid")
-        self.assertEqual(self.ctrl.save_config([], ["explorer.exe"])["error"], "invalid")
-        self.assertEqual(self.ctrl.save_config([], ["a.txt"])["error"], "invalid")
-        self.assertTrue(self.ctrl.save_config(["A.com", "a.com"], ["X.EXE"])["ok"])
-        cfg = self.ctrl.get_config()
-        self.assertEqual((cfg["sites"], cfg["apps"]), (["a.com"], ["x.exe"]))
+        self.assertEqual(self.lists(["bad domain\n0.0.0.0 x"], [])["error"], "invalid")
+        for exe in ("explorer.exe", "vgc.exe", "a.txt"):
+            self.assertEqual(self.lists([], [exe])["error"], "invalid", exe)
+        self.assertTrue(self.lists(["A.com", "a.com"], ["X.EXE"])["ok"])
+        p = self.ctrl.get_config()["profiles"][0]
+        self.assertEqual((p["sites"], p["apps"]), (["a.com"], ["x.exe"]))
 
-    def test_no_cancel_and_config_locked(self):
-        self.ctrl.save_config(["a.com"], [])
+    def test_no_cancel_and_checklist_locked(self):
+        self.lists(["a.com"], [])
         self.ctrl.start_block(60)
-        self.assertEqual(self.ctrl.save_config([], [])["error"], "block_active")
+        self.assertEqual(self.ctrl.save_checklist([], [])["error"], "block_active")
         self.assertEqual(self.ctrl.start_block(60)["error"], "block_active")
+
+    def test_wait_apps_are_spared_until_closed(self):
+        league = FakeProc(3, "LeagueClient.exe")
+        self.procs.append(league)
+        self.lists([], ["leagueclient.exe", "discord.exe"])
+        self.assertEqual(self.ctrl.get_config()["app_rules"]["leagueclient.exe"], "wait")
+        self.ctrl.start_block(60)
+        self.enf.tick()
+        self.assertTrue(self.procs[0].killed)
+        self.assertFalse(league.killed)
+        self.assertTrue(self.ctrl.get_state()["waiting"])
+        self.procs.remove(league)               # partida acabou, cliente fechado
+        self.enf.tick()
+        self.assertFalse(self.ctrl.get_state()["waiting"])
+        reopened = FakeProc(4, "LeagueClient.exe")
+        self.procs.append(reopened)
+        self.enf.tick()
+        self.assertTrue(reopened.killed)
+
+    def test_rule_can_be_changed(self):
+        self.lists([], ["leagueclient.exe", "steam.exe"], {"leagueclient.exe": "kill", "steam.exe": "wait"})
+        self.assertEqual(self.ctrl.get_config()["app_rules"], {"leagueclient.exe": "kill", "steam.exe": "wait"})
+
+
+class ProfileTest(Base):
+    def test_migrates_old_lists_and_starts_chosen_profile(self):
+        (self.dir / "state.json").write_text(json.dumps({"sites": ["a.com"], "apps": ["x.exe"],
+                                                         "schedules": [{"days": [0], "start": "08:00", "end": "09:00", "created": 0}]}))
+        cfg = self.ctrl.get_config()
+        self.assertEqual(cfg["profiles"], [{"id": "padrao", "name": "Padrão", "sites": ["a.com"], "apps": ["x.exe"]}])
+        self.assertEqual(cfg["schedules"][0]["profile"], "padrao")
+        self.assertEqual(self.ctrl.save_profiles([{"id": "estudo", "name": "Estudo", "sites": ["b.com"], "apps": []}], {})["error"],
+                         "invalid")   # o padrão ainda está na Agenda
+        profiles = cfg["profiles"] + [{"id": "estudo", "name": "Estudo", "sites": ["b.com"], "apps": []}]
+        self.assertTrue(self.ctrl.save_profiles(profiles, {})["ok"])
+        self.assertTrue(self.ctrl.start_block(60, "estudo")["ok"])
+        st = self.ctrl.get_state()
+        self.assertEqual((st["profile"], st["blocked_sites"]), ("Estudo", ["b.com"]))
+        self.assertEqual(self.ctrl.save_profiles([], {})["error"], "invalid")
+
+
+class ChecklistTest(Base):
+    def test_done_items_go_to_history_and_leave_the_list(self):
+        self.lists(["a.com"], [])
+        cats = [{"id": "c1", "name": "Faculdade"}]
+        items = [{"id": "i1", "text": "Ler capítulo 3", "category": "c1"}, {"id": "i2", "text": "Lavar louça", "category": None}]
+        self.assertTrue(self.ctrl.save_checklist(cats, items)["ok"])
+        self.assertEqual(self.ctrl.save_checklist(cats, [dict(items[0], category="x")])["error"], "invalid")
+        self.ctrl.start_block(60)
+        draft = self.ctrl.get_state()["checklist"]
+        draft[0]["done"] = True
+        draft.append({"id": "i3", "text": "Novo na sessão", "category": "c1", "done": False})
+        self.assertTrue(self.ctrl.update_session_checklist(draft)["ok"])
+        self.assertEqual(len(self.ctrl.get_config()["checklist"]["items"]), 2)   # só muda no fim
+        self.now[0] += 61
+        st = self.ctrl.get_state()
+        self.assertEqual(st["tasks_done"], 1)
+        self.assertEqual([i["id"] for i in self.ctrl.get_config()["checklist"]["items"]], ["i2", "i3"])
+        entry = self.ctrl.get_history()["history"][-1]
+        self.assertEqual(entry["tasks"], [{"text": "Ler capítulo 3", "category": "Faculdade"}])
+        self.assertEqual((entry["seconds"], entry["profile"], entry["scheduled"]), (60, "Padrão", False))
+        self.assertEqual(self.ctrl.update_session_checklist([])["error"], "invalid")   # sem sessão
 
 
 class ScheduleTest(Base):
@@ -114,21 +180,26 @@ class ScheduleTest(Base):
         self.now[0] = datetime(2026, 11, 23 + day, hour, minute).timestamp()
 
     def save(self, *items):
-        return self.ctrl.save_schedules([{"days": d, "start": s, "end": e} for d, s, e in items])
+        return self.ctrl.save_schedules([{"days": d, "start": s, "end": e, "profile": "padrao"} for d, s, e in items])
+
+    def marked(self, d, s, e):
+        return {"date": d, "start": s, "end": e, "profile": "padrao"}
 
     def test_starts_on_time_across_midnight_and_does_not_repeat(self):
-        self.ctrl.save_config(["a.com"], [])
+        self.lists(["a.com"], [])
         self.at(0, 12)
         self.assertTrue(self.save(([0], "23:00", "01:00"))["ok"])
         self.assertIsNone(self.ctrl.active_block())
+        self.assertEqual(self.ctrl.get_state()["next_start"]["starts_at"], datetime(2026, 11, 23, 23).timestamp())
         self.at(1, 0, 30)                       # PC ligado no meio: vale o restante
-        self.assertEqual(self.ctrl.active_block()["total_seconds"], 30 * 60)
-        self.assertEqual(self.save()["error"], "block_active")
+        block = self.ctrl.active_block()
+        self.assertEqual((block["total_seconds"], block["scheduled"]), (30 * 60, True))
         self.at(1, 1)
         self.assertIsNone(self.ctrl.active_block())
+        self.assertEqual(self.ctrl.get_history()["history"][-1]["scheduled"], True)
 
     def test_created_during_window_waits_for_next_week(self):
-        self.ctrl.save_config(["a.com"], [])
+        self.lists(["a.com"], [])
         self.at(0, 9)
         self.assertTrue(self.save(([0], "08:00", "12:00"))["ok"])
         self.assertIsNone(self.ctrl.active_block())
@@ -136,9 +207,9 @@ class ScheduleTest(Base):
         self.assertIsNotNone(self.ctrl.active_block())
 
     def test_marked_session_runs_once(self):
-        self.ctrl.save_config(["a.com"], [])
+        self.lists(["a.com"], [])
         self.at(0, 7)
-        item = {"date": "2026-11-23", "start": "08:00", "end": "09:00"}
+        item = self.marked("2026-11-23", "08:00", "09:00")
         self.assertTrue(self.ctrl.save_schedules([item])["ok"])
         self.at(0, 8)
         self.assertIsNotNone(self.ctrl.active_block())
@@ -151,12 +222,12 @@ class ScheduleTest(Base):
 
     def test_marked_validation(self):
         self.at(0, 7)
-        routine = {"days": [0], "start": "08:00", "end": "12:00"}
-        marked = lambda d, s, e: {"date": d, "start": s, "end": e}
-        self.assertTrue(self.ctrl.save_schedules([routine, marked("2026-11-24", "08:00", "12:00")])["ok"])
-        for bad in [[routine, marked("2026-11-30", "11:00", "13:00")],
-                    [marked("2026-11-24", "20:00", "00:00"), marked("2026-11-25", "00:00", "02:00")],
-                    [marked("2026-02-30", "08:00", "09:00")], [marked("20261124", "08:00", "09:00")]]:
+        routine = {"days": [0], "start": "08:00", "end": "12:00", "profile": "padrao"}
+        self.assertTrue(self.ctrl.save_schedules([routine, self.marked("2026-11-24", "08:00", "12:00")])["ok"])
+        for bad in [[routine, self.marked("2026-11-30", "11:00", "13:00")],
+                    [self.marked("2026-11-24", "20:00", "00:00"), self.marked("2026-11-25", "00:00", "02:00")],
+                    [self.marked("2026-02-30", "08:00", "09:00")], [self.marked("20261124", "08:00", "09:00")],
+                    [dict(routine, profile="nao-existe")]]:
             self.assertEqual(self.ctrl.save_schedules(bad)["error"], "invalid", bad)
 
     def test_validation(self):
@@ -183,7 +254,7 @@ class GuardTest(Base):
         enf = Enforcer(self.ctrl, self.hosts, ProcessBlocker(lambda: []), guard)
         self.ctrl.on_change = enf.tick
         enf.tick()
-        self.ctrl.save_config(["a.com"], [])
+        self.lists(["a.com"], [])
         self.ctrl.start_block(60)
         enf.tick()                      # sem mudança de estado: não chama de novo
         self.now[0] += 61
@@ -210,8 +281,9 @@ class ServerTest(Base):
                 return json.loads(s.makefile().readline())
 
         try:
-            self.assertTrue(call("save_config", sites=["a.com"], apps=[])["ok"])
-            self.assertTrue(call("start_block", duration_seconds=30)["ok"])
+            profile = {"id": "padrao", "name": "Padrão", "sites": ["a.com"], "apps": []}
+            self.assertTrue(call("save_profiles", profiles=[profile], app_rules={})["ok"])
+            self.assertTrue(call("start_block", duration_seconds=30, profile="padrao")["ok"])
             self.assertTrue(call("get_state")["active"])
             self.assertEqual(call("cancel_block")["error"], "invalid")
             self.assertEqual(call("_settle")["error"], "invalid")

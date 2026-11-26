@@ -8,7 +8,8 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 47653
 
 # Comandos aceitos pelo serviço. Não existe comando de cancelar/parar de propósito.
-COMMANDS = ("get_state", "get_config", "save_config", "save_schedules", "start_block", "ack_completed")
+COMMANDS = ("get_state", "get_config", "get_history", "save_profiles", "save_schedules", "save_checklist",
+            "update_session_checklist", "start_block", "ack_completed")
 
 
 def port() -> int:

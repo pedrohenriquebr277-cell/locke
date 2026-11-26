@@ -32,14 +32,23 @@ class RealBackend(Backend):
     def get_config(self) -> Result:
         return self._call("get_config")
 
-    def save_config(self, sites, apps) -> Result:
-        return self._call("save_config", sites=sites, apps=apps)
+    def get_history(self) -> Result:
+        return self._call("get_history")
+
+    def save_profiles(self, profiles, app_rules) -> Result:
+        return self._call("save_profiles", profiles=profiles, app_rules=app_rules)
 
     def save_schedules(self, schedules) -> Result:
         return self._call("save_schedules", schedules=schedules)
 
-    def start_block(self, duration_seconds) -> Result:
-        return self._call("start_block", duration_seconds=duration_seconds)
+    def save_checklist(self, categories, items) -> Result:
+        return self._call("save_checklist", categories=categories, items=items)
+
+    def update_session_checklist(self, items) -> Result:
+        return self._call("update_session_checklist", items=items)
+
+    def start_block(self, duration_seconds, profile) -> Result:
+        return self._call("start_block", duration_seconds=duration_seconds, profile=profile)
 
     def pick_executable(self) -> Result:
         return pick_executable_dialog()

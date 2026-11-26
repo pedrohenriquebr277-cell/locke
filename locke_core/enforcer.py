@@ -29,7 +29,13 @@ class Enforcer:
             except OSError:
                 log.exception("Falha ao aplicar o hosts")
             try:
-                killed = self._blocker.kill(block["apps"])
+                apps = block["apps"]
+                if block.get("waiting"):   # Esperar fechar: poupa esses apps até todos fecharem
+                    if self._blocker.running(block["wait_apps"]):
+                        apps = [a for a in apps if a not in block["wait_apps"]]
+                    else:
+                        self._ctrl.stop_waiting()
+                killed = self._blocker.kill(apps)
                 if killed:
                     log.info("processos encerrados: %s", ", ".join(sorted(killed)))
                     self._ctrl.record_terminated(killed)
