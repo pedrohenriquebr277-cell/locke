@@ -22,7 +22,7 @@ def resource_path(relative: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="Locke")
     parser.add_argument("--teste", action="store_true", help="duração padrão de 1 minuto")
-    parser.add_argument("--bandeja", action="store_true", help="começa minimizado na bandeja")
+    parser.add_argument("--bandeja", action="store_true", help="aberto pelo Windows: respeita o ajuste Começar minimizado")
     args = parser.parse_args()
 
     if not desktop.claim_instance():   # já aberto (ex.: na bandeja): só traz a janela
@@ -41,7 +41,7 @@ def main() -> None:
         background_color="#F5F4ED" if desktop.is_light(desktop.load_settings()["theme"]) else "#1c1c1a",
         frameless=True,
         easy_drag=False,  # só a barra superior arrasta a janela
-        hidden=args.bandeja,
+        hidden=args.bandeja and desktop.load_settings()["start_hidden"],
     )
     stop = threading.Event()
 

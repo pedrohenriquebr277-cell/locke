@@ -83,9 +83,8 @@ class Api:
             return {"ok": False, "error": "invalid"}
         try:
             desktop.save_settings(settings)
-            if "autostart" in raw or "start_hidden" in raw:
-                wanted = raw.get("autostart", desktop.autostart_enabled())
-                desktop.set_autostart(bool(wanted), settings["start_hidden"])
+            if "autostart" in raw:
+                desktop.set_autostart(bool(raw["autostart"]))
         except OSError as exc:
             return {"ok": False, "error": "invalid", "message": str(exc)}
         return self.get_settings()
@@ -104,6 +103,24 @@ class Api:
 
     def save_schedules(self, schedules) -> Result:
         return self._guard(self._backend.save_schedules, list(schedules))
+
+    def save_events(self, events) -> Result:
+        return self._guard(self._backend.save_events, list(events))
+
+    def get_habits(self) -> Result:
+        return self._guard(self._backend.get_habits)
+
+    def save_habits(self, habits) -> Result:
+        return self._guard(self._backend.save_habits, list(habits))
+
+    def mark_habit(self, habit_id, day, done) -> Result:
+        return self._guard(self._backend.mark_habit, habit_id, day, done)
+
+    def complete_task(self, item_id) -> Result:
+        return self._guard(self._backend.complete_task, item_id)
+
+    def undo_task(self, item_id) -> Result:
+        return self._guard(self._backend.undo_task, item_id)
 
     def save_checklist(self, categories, items) -> Result:
         return self._guard(self._backend.save_checklist, list(categories), list(items))

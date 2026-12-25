@@ -20,6 +20,9 @@ MAX_SCHEDULES = 40
 MAX_PROFILES = 20
 MAX_ITEMS = 200
 MAX_HISTORY = 2000
+MAX_EVENTS = 200
+MAX_HABITS = 30
+URGENCIES = ("low", "medium", "high")
 MIN_GAP_MINUTES = 15   # sem folga, horários emendados bloqueariam para sempre (e sem poder editar)
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -60,6 +63,16 @@ def _text(value, limit: int) -> str | None:
     return s if 0 < len(s) <= limit else None
 
 
+def _is_date(value) -> bool:
+    if not isinstance(value, str) or not _DATE.fullmatch(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 def _id(value) -> str | None:
     return value if isinstance(value, str) and _ID.fullmatch(value) else None
 
@@ -92,13 +105,21 @@ def clean_profile(p) -> dict | None:
 
 
 def clean_item(item, categories: set, session: bool = False) -> dict | None:
-    """Item da checklist: {id, text, category | None}; na sessão, também {done}."""
+    """Item da checklist: {id, text, category | None} e, se definidos, {urgency, due}; na sessão, também {done}."""
     if not isinstance(item, dict):
         return None
     iid, text, cat = _id(item.get("id")), _text(item.get("text"), 200), item.get("category")
     if not (iid and text) or (cat is not None and cat not in categories):
         return None
     out = {"id": iid, "text": text, "category": cat}
+    if item.get("urgency"):
+        if item["urgency"] not in URGENCIES:
+            return None
+        out["urgency"] = item["urgency"]
+    if item.get("due"):
+        if not _is_date(item["due"]):
+            return None
+        out["due"] = item["due"]
     if session:
         if not isinstance(item.get("done"), bool):
             return None
@@ -117,29 +138,42 @@ def _length(s: dict) -> int:
     return (_minutes(s["end"]) - _minutes(s["start"])) % 1440
 
 
-def clean_schedule(item) -> dict | None:
-    """Rotina: {days: [0=segunda..6=domingo], start, end, profile}.
-    Sessão marcada: {date: "AAAA-MM-DD", start, end, profile}."""
+def _clean_days(days) -> list[int] | None:
+    """Dias da semana: [0=segunda..6=domingo], ao menos um."""
+    if not isinstance(days, list) or not days or not all(type(d) is int and 0 <= d <= 6 for d in days):
+        return None
+    return sorted(set(days))
+
+
+def _clean_when(item) -> dict | None:
+    """Toda semana: {days: [0=segunda..6=domingo], start, end}. Uma vez: {date: "AAAA-MM-DD", start, end}."""
     if not isinstance(item, dict):
         return None
-    start, end, profile = item.get("start"), item.get("end"), _id(item.get("profile"))
-    if not profile or not all(isinstance(t, str) and _TIME.fullmatch(t) for t in (start, end)):
+    start, end = item.get("start"), item.get("end")
+    if not all(isinstance(t, str) and _TIME.fullmatch(t) for t in (start, end)) or start == end:
         return None
     if "date" in item:
-        day = item["date"]
-        if not isinstance(day, str) or not _DATE.fullmatch(day):
-            return None
-        try:
-            date.fromisoformat(day)
-        except ValueError:
-            return None
-        out = {"date": day, "start": start, "end": end, "profile": profile}
-    else:
-        days = item.get("days")
-        if not isinstance(days, list) or not days or not all(type(d) is int and 0 <= d <= 6 for d in days):
-            return None
-        out = {"days": sorted(set(days)), "start": start, "end": end, "profile": profile}
-    return out if 0 < _length(out) <= MAX_SECONDS // 60 else None
+        return {"date": item["date"], "start": start, "end": end} if _is_date(item["date"]) else None
+    days = _clean_days(item.get("days"))
+    return {"days": days, "start": start, "end": end} if days else None
+
+
+def clean_schedule(item) -> dict | None:
+    """Rotina ou sessão marcada: horário (ver _clean_when) + {profile}."""
+    when = _clean_when(item)
+    profile = when and _id(item.get("profile"))
+    return {**when, "profile": profile} if profile and _length(when) <= MAX_SECONDS // 60 else None
+
+
+def clean_event(item) -> dict | None:
+    """Horário que só ocupa a Agenda, sem bloquear: {kind: "appointment", title} ou {kind: "sleep"} + horário."""
+    when = _clean_when(item)
+    if not when:
+        return None
+    if item.get("kind") == "sleep":
+        return {**when, "kind": "sleep"}
+    title = _text(item.get("title"), 60)
+    return {**when, "kind": "appointment", "title": title} if title and item.get("kind") == "appointment" else None
 
 
 def _key(s: dict) -> tuple:
@@ -199,6 +233,17 @@ def _due(schedules: list[dict], now: float) -> tuple[dict, float] | None:
 def _next(schedules: list[dict], now: float) -> tuple[dict, float, float] | None:
     """Próximo horário a começar (até amanhã)."""
     return min(((s, b, e) for s, b, e in _windows(schedules, now) if b > now), key=lambda w: w[1], default=None)
+
+
+def _plan_from(plan: list[dict], today: str, days: list[int]) -> list[dict]:
+    """Plano do hábito com `days` valendo a partir de hoje; o que valia antes continua no histórico."""
+    past = [p for p in plan if p["from"] < today]
+    return past if (past[-1]["days"] if past else []) == days else past + [{"from": today, "days": days}]
+
+
+def _habit_on(habit: dict, day: str) -> bool:
+    days = next((p["days"] for p in reversed(habit["plan"]) if p["from"] <= day), [])
+    return date.fromisoformat(day).weekday() in days
 
 
 class Controller:
@@ -268,7 +313,7 @@ class Controller:
             "tasks": [{"text": i["text"], "category": names.get(i["category"])} for i in done],
         }])[-MAX_HISTORY:]
         if "checklist" in block:   # sessões de versões antigas não têm checklist
-            data["checklist"]["items"] = [{k: i[k] for k in ("id", "text", "category")} for i in items if not i["done"]]
+            data["checklist"]["items"] = [{k: v for k, v in i.items() if k != "done"} for i in items if not i["done"]]
         data["completed"] = {"total_seconds": block["total_seconds"], "apps_terminated": terminated,
                              "tasks_done": len(done)}
         data["block"] = None
@@ -336,12 +381,15 @@ class Controller:
                 "recent_apps": data["recent_apps"],
                 "schedules": [{k: v for k, v in s.items() if k != "created"}
                               for s in data["schedules"] if not _expired(s, now)],
+                "events": data["events"],
                 "checklist": data["checklist"],
             }
 
     def get_history(self) -> dict:
         with self._lock:
-            return {"ok": True, "history": self._settle(self._store.load())["history"]}
+            data = self._settle(self._store.load())
+            return {"ok": True, "history": data["history"],
+                    "tasks": [{k: t[k] for k in ("at", "text", "category")} for t in data["done_tasks"]]}
 
     def save_profiles(self, profiles: list, app_rules: dict) -> dict:
         """Pode mudar durante uma sessão: o bloqueio ativo guarda a própria cópia das listas."""
@@ -388,6 +436,98 @@ class Controller:
             for s in good:
                 s["created"] = created.get(_key(s), now)
             data["schedules"] = good
+            self._store.save(data)
+            return {"ok": True}
+
+    def save_events(self, events: list) -> dict:
+        """Compromissos e sono: podem coincidir com qualquer coisa e mudar a qualquer momento."""
+        with self._lock:
+            data = self._settle(self._store.load())
+            if not isinstance(events, list) or len(events) > MAX_EVENTS:
+                return {"ok": False, "error": "invalid", "message": "Há horários demais."}
+            good = [clean_event(e) for e in events]
+            if None in good:
+                return {"ok": False, "error": "invalid",
+                        "message": "Revise o título, o dia e o horário. O fim precisa ser diferente do início."}
+            oldest = (datetime.fromtimestamp(self._clock()).date() - timedelta(days=7)).isoformat()
+            data["events"] = [e for e in good if e.get("date", oldest) >= oldest]   # a Agenda não mostra semanas passadas
+            self._store.save(data)
+            return {"ok": True}
+
+    def _today(self) -> str:
+        return datetime.fromtimestamp(self._clock()).date().isoformat()
+
+    def get_habits(self) -> dict:
+        with self._lock:
+            data = self._store.load()
+            return {"ok": True, "habits": data["habits"], "log": data["habit_log"]}
+
+    def save_habits(self, habits: list) -> dict:
+        """Hábitos atuais [{id, name, days}], na ordem da grade. Os que faltarem deixam de valer a partir de hoje."""
+        with self._lock:
+            data, today = self._settle(self._store.load()), self._today()
+            if not isinstance(habits, list) or len(habits) > MAX_HABITS:
+                return {"ok": False, "error": "invalid", "message": f"O limite é de {MAX_HABITS} hábitos."}
+            good = [{"id": _id(h.get("id")), "name": _text(h.get("name"), 40), "days": _clean_days(h.get("days"))}
+                    if isinstance(h, dict) else {} for h in habits]
+            ids = {h.get("id") for h in good}
+            if not all(h and all(h.values()) for h in good) or len(ids) != len(good):
+                return {"ok": False, "error": "invalid", "message": "Dê um nome e ao menos um dia para o hábito."}
+            old = {h["id"]: h["plan"] for h in data["habits"]}
+            kept = [{"id": h["id"], "name": h["name"], "plan": _plan_from(old.get(h["id"], []), today, h["days"])} for h in good]
+            ended = [{**h, "plan": _plan_from(h["plan"], today, [])} for h in data["habits"] if h["id"] not in ids]
+            data["habits"] = kept + [h for h in ended if h["plan"]]   # criado e apagado hoje: some de vez
+            alive = {h["id"] for h in data["habits"]}
+            data["habit_log"] = {k: v for k, v in data["habit_log"].items() if k in alive}
+            self._store.save(data)
+            return {"ok": True}
+
+    def mark_habit(self, habit_id: str, day: str, done: bool) -> dict:
+        """Marca ou desmarca um dia, de hoje para trás. Vale também durante uma sessão."""
+        with self._lock:
+            data = self._settle(self._store.load())
+            habit = next((h for h in data["habits"] if h["id"] == habit_id), None)
+            if not habit or not isinstance(done, bool) or not _is_date(day) or day > self._today() or not _habit_on(habit, day):
+                return {"ok": False, "error": "invalid", "message": "Esse hábito não vale nesse dia."}
+            # shortcut: o log inteiro fica no state.json, relido a cada segundo; separar em outro arquivo se passar de ~1 MB
+            days = set(data["habit_log"].get(habit_id, [])) - {day}
+            data["habit_log"][habit_id] = sorted(days | {day} if done else days)
+            self._store.save(data)
+            return {"ok": True}
+
+    def complete_task(self, item_id: str) -> dict:
+        """Conclui um item fora de sessão: sai da lista e entra no Progresso."""
+        with self._lock:
+            data = self._settle(self._store.load())
+            if data["block"]:
+                return {"ok": False, "error": "block_active"}
+            items = data["checklist"]["items"]
+            index = next((n for n, i in enumerate(items) if i["id"] == item_id), None)
+            if index is None:
+                return {"ok": False, "error": "invalid", "message": "Esse item não está mais na lista."}
+            item = items.pop(index)
+            names = {c["id"]: c["name"] for c in data["checklist"]["categories"]}
+            data["done_tasks"] = (data["done_tasks"] + [{
+                "at": self._clock(), "text": item["text"], "category": names.get(item["category"]),
+                "item": item, "index": index,   # para desfazer
+            }])[-MAX_HISTORY:]
+            self._store.save(data)
+            return {"ok": True}
+
+    def undo_task(self, item_id: str) -> dict:
+        with self._lock:
+            data = self._settle(self._store.load())
+            if data["block"]:
+                return {"ok": False, "error": "block_active"}
+            done = next((t for t in reversed(data["done_tasks"]) if t["item"]["id"] == item_id), None)
+            checklist = data["checklist"]
+            if not done or len(checklist["items"]) >= MAX_ITEMS:
+                return {"ok": False, "error": "invalid", "message": "Não dá mais para desfazer."}
+            data["done_tasks"].remove(done)
+            item = done["item"]
+            if item["category"] not in {c["id"] for c in checklist["categories"]}:
+                item["category"] = None
+            checklist["items"].insert(done["index"], item)
             self._store.save(data)
             return {"ok": True}
 

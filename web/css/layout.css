@@ -25,7 +25,8 @@ body.is-fullscreen .nav { top: 0; }
 .col { min-width: 0; }
 
 @media (max-width: 560px) {
-  .nav-btn { min-width: 0; flex: 1; padding: 6px 2px; }
+  .nav { gap: 0; padding: 6px 4px; }
+  .nav-btn { min-width: 0; flex: 1; padding: 6px 1px; font-size: 0.7rem; }
 }
 
 @media (min-width: 1000px) {
@@ -41,5 +42,5 @@ body.is-fullscreen .nav { top: 0; }
   .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cols-agenda { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); align-items: start; }
   .section-first { margin-top: 0; }
-  .cols > .col > .sched-card, .cols > .col > .shortcuts { margin-top: 0; }
+  .cols > .col > .shortcuts { margin-top: 0; }
 }

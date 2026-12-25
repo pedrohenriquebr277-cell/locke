@@ -44,6 +44,24 @@ class MockBackend(Backend):
     def save_schedules(self, schedules) -> Result:
         return self._simulated_error() or self._ctrl.save_schedules(schedules)
 
+    def save_events(self, events) -> Result:
+        return self._simulated_error() or self._ctrl.save_events(events)
+
+    def get_habits(self) -> Result:
+        return self._simulated_error() or self._ctrl.get_habits()
+
+    def save_habits(self, habits) -> Result:
+        return self._simulated_error() or self._ctrl.save_habits(habits)
+
+    def mark_habit(self, habit_id, day, done) -> Result:
+        return self._simulated_error() or self._ctrl.mark_habit(habit_id, day, done)
+
+    def complete_task(self, item_id) -> Result:
+        return self._simulated_error() or self._ctrl.complete_task(item_id)
+
+    def undo_task(self, item_id) -> Result:
+        return self._simulated_error() or self._ctrl.undo_task(item_id)
+
     def save_checklist(self, categories, items) -> Result:
         return self._simulated_error() or self._ctrl.save_checklist(categories, items)
 

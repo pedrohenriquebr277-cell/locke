@@ -14,7 +14,7 @@ from pathlib import Path
 
 log = logging.getLogger("locke.ui")
 
-DEFAULTS = {"notify": True, "lead_minutes": 10, "close_to_tray": True, "start_hidden": True, "weekly_goal_hours": 10,
+DEFAULTS = {"notify": True, "lead_minutes": 10, "close_to_tray": True, "start_hidden": False, "weekly_goal_hours": 10,
             "theme": "system"}
 LEAD_CHOICES = (5, 10, 15)
 THEMES = ("system", "light", "dark")
@@ -100,14 +100,14 @@ def autostart_enabled() -> bool:
         return False
 
 
-def set_autostart(enabled: bool, hidden: bool) -> None:
+def set_autostart(enabled: bool) -> None:
     import winreg
 
     if not autostart_available():
         return
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
         if enabled:
-            winreg.SetValueEx(key, _RUN_NAME, 0, winreg.REG_SZ, f'"{sys.executable}"' + (" --bandeja" if hidden else ""))
+            winreg.SetValueEx(key, _RUN_NAME, 0, winreg.REG_SZ, f'"{sys.executable}" --bandeja')
         else:
             try:
                 winreg.DeleteValue(key, _RUN_NAME)

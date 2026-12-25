@@ -49,4 +49,37 @@ assert.strictEqual(V.streak(history, new Date(2026, 10, 27, 8)), 0);
 assert.strictEqual(V.dayLabel(new Date(2026, 10, 27, 8).getTime(), new Date(2026, 10, 26, 23).getTime()), "amanhã");
 assert.strictEqual(V.profileSummary({ sites: ["a.com"], apps: ["x.exe", "y.exe"] }), "1 site · 2 apps");
 
+// Agenda: o que cruza a meia-noite continua no dia seguinte; o que coincide divide a largura
+const fri = new Date(2026, 11, 25), shape = (s) => [s.from, s.to, s.lane, s.lanes];
+const segs = V.daySegments([
+  { days: [3, 4], start: "23:00", end: "07:00" },
+  { date: "2026-12-25", start: "09:00", end: "11:00" },
+  { date: "2026-12-25", start: "10:00", end: "12:00" },
+  { date: "2026-12-25", start: "11:00", end: "11:30" },
+  { date: "2026-12-25", start: "12:00", end: "13:00" },
+  { date: "2026-12-24", start: "20:00", end: "00:00" },
+], fri);
+assert.deepStrictEqual(segs.map(shape), [[0, 420, 0, 1], [540, 660, 0, 2], [600, 720, 1, 2], [660, 690, 0, 2], [720, 780, 0, 1], [1380, 1440, 0, 1]]);
+
+// Prazo e prioridades
+assert.strictEqual(V.dueLabel("2026-12-24", fri), "atrasada · 24/12");
+assert.strictEqual(V.dueLabel("2026-12-25", fri), "hoje");
+assert.strictEqual(V.dueLabel("2030-01-05", fri), "05/01/2030");
+const ids = V.priorities([{ id: 1 }, { id: 2, urgency: "high" }, { id: 3, due: "2026-12-27" }, { id: 4, due: "2026-12-28" }, { id: 5, due: "2026-12-20", urgency: "low" }], fri).map((i) => i.id);
+assert.deepStrictEqual(ids, [5, 3, 2]);
+assert.strictEqual(V.weekStats([], V.weekDates(0, fri), [{ at: fri / 1000, text: "x" }, { at: 0, text: "y" }]).tasks.length, 1);
+
+// Hábitos: 25/12/2026 é sexta; "gym" vale seg/qua/sex e passou a valer só sex em 23/12
+const gym = { id: "g", name: "Gym", plan: [{ from: "2026-12-14", days: [0, 2, 4] }, { from: "2026-12-23", days: [4] }] };
+const read = { id: "r", name: "Ler", plan: [{ from: "2026-12-20", days: [0, 1, 2, 3, 4, 5, 6] }] };
+const gone = { id: "x", name: "Velho", plan: [{ from: "2026-12-01", days: [1] }, { from: "2026-12-10", days: [] }] };
+const month = Array.from({ length: 31 }, (_, i) => "2026-12-" + String(i + 1).padStart(2, "0"));
+const log = { g: ["2026-12-14", "2026-12-18", "2026-12-21"], r: ["2026-12-20", "2026-12-21", "2026-12-23", "2026-12-24"], x: ["2026-12-01"] };
+assert.deepStrictEqual(V.habitStats(gym, log, month, "2026-12-25"), { goal: 5, done: 3, past: 4, pct: 0.75 });   // 14, 16, 18, 21, 25
+assert.deepStrictEqual(V.habitStats(gone, log, month, "2026-12-25"), { goal: 2, done: 1, past: 2, pct: 0.5 });
+assert.strictEqual(V.habitStats(read, log, ["2026-12-25"], "2026-12-25").pct, null);
+assert.strictEqual(V.habitStreak([gym, read, gone], log, "2026-12-25"), 2);    // 23 e 24; dia 22 falhou; hoje em aberto
+assert.strictEqual(V.habitStreak([], {}, "2026-12-25"), 0);
+assert.deepStrictEqual(V.topHabits([read, gym, gone], log, "2026-12-25", 5).map((s) => s.habit.id), ["r", "g"]);
+
 console.log("validate.js ok");

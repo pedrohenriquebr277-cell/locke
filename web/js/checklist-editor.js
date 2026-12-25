@@ -12,6 +12,7 @@
   let timer = null;
   let dirty = false;
   let locked = false;
+  let openId = null;   // item com urgência e prazo abertos
 
   const blank = (category) => ({ id: V.newId(), text: "", category });
   const known = (id) => cats.some((c) => c.id === id);
@@ -42,7 +43,8 @@
     dirty = false;
     // Linhas vazias ficam só na tela; o serviço guarda o que tem texto.
     const categories = cats.map((c) => ({ id: c.id, name: c.name.trim().slice(0, 30) || "Sem nome" }));
-    const list = items.filter((i) => i.text.trim()).map((i) => ({ id: i.id, text: i.text.trim().slice(0, 200), category: known(i.category) ? i.category : null }));
+    const list = items.filter((i) => i.text.trim())
+      .map((i) => Object.assign({}, i, { text: i.text.trim().slice(0, 200), category: known(i.category) ? i.category : null }));
     const res = await Backend.saveChecklist(categories, list);
     if (res.ok) {
       App.config.checklist = { categories, items: list };
@@ -82,10 +84,44 @@
     return inp;
   }
 
+  async function complete(item) {
+    await save();   // o serviço precisa conhecer o item como está na tela
+    await Tasks.complete(item, () => {
+      if (!App.config.checklist.items.some((i) => i.id === item.id)) items = items.filter((i) => i.id !== item.id);
+      ensureRow();
+      draw();
+    });
+  }
+
   function itemRow(item) {
     const row = App.el("div", "ol-row ol-item");
-    row.append(App.el("span", "ol-bullet"), field("item", item),
+    const box = App.el("input", "ol-check");
+    box.type = "checkbox";
+    box.disabled = locked;
+    box.setAttribute("aria-label", "Concluir item");
+    box.addEventListener("change", () => {
+      if (!item.text.trim()) { box.checked = false; return; }
+      box.disabled = true;
+      complete(item);
+    });
+    const open = openId === item.id && !locked;
+    const meta = Tasks.detailsButton(item, open, () => {
+      openId = open ? null : item.id;
+      draw(open ? item.id : null);
+      if (!open) $("outline").querySelector(".task-details button").focus();
+    });
+    meta.disabled = locked;
+    row.append(box, field("item", item), meta,
       removeBtn("Apagar item", () => { items = items.filter((i) => i !== item); ensureRow(); draw(); schedule(); }));
+    if (open) {
+      row.appendChild(Tasks.details(item, (next, sel) => {
+        items = items.map((i) => (i.id === item.id ? Object.assign(next, { text: i.text, category: i.category }) : i));
+        draw();
+        const target = sel && $("outline").querySelector(sel);
+        if (target) target.focus();
+        schedule();
+      }));
+    }
     return row;
   }
 
@@ -190,6 +226,7 @@
   // ---------- área ----------
   function render() {
     if (!dirty) load();
+    openId = null;
     draw();
     const last = [...$("outline").querySelectorAll(".ol-input")].pop();
     if (last && !locked) focus(last.dataset.id);
@@ -216,6 +253,7 @@
   App.areas.checklist = {
     init,
     render,
+    async reload() { await save(); load(); draw(); },
     leave() { if (timer) save(); },
     tick() {
       // A sessão começou ou acabou com a área aberta: trava/destrava (e relê a lista que a sessão atualizou).

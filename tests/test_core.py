@@ -292,5 +292,97 @@ class ServerTest(Base):
             server.server_close()
 
 
+
+class TasksAndEventsTest(Base):
+    CATS = [{"id": "c1", "name": "Casa"}]
+
+    def items(self):
+        return self.ctrl.get_config()["checklist"]["items"]
+
+    def test_complete_and_undo_outside_session(self):
+        a, b = {"id": "a", "text": "A", "category": "c1", "urgency": "high", "due": "2026-12-30"}, {"id": "b", "text": "B", "category": None}
+        self.assertTrue(self.ctrl.save_checklist(self.CATS, [a, b])["ok"])
+        self.assertTrue(self.ctrl.complete_task("a")["ok"])
+        self.assertEqual(self.items(), [b])
+        self.assertEqual(self.ctrl.get_history()["tasks"], [{"at": 1000.0, "text": "A", "category": "Casa"}])
+        self.assertEqual(self.ctrl.complete_task("a")["error"], "invalid")
+        self.assertTrue(self.ctrl.undo_task("a")["ok"])
+        self.assertEqual(self.items(), [a, b])   # volta no mesmo lugar, com urgência e prazo
+        self.assertEqual(self.ctrl.get_history()["tasks"], [])
+
+    def test_urgency_and_due_are_optional_validated_and_survive_a_session(self):
+        item = {"id": "a", "text": "A", "category": None, "urgency": "low", "due": "2026-12-30"}
+        for bad in ({"urgency": "x"}, {"due": "2026-02-30"}, {"due": 5}):
+            self.assertEqual(self.ctrl.save_checklist([], [{**item, **bad}])["error"], "invalid", bad)
+        self.ctrl.save_checklist([], [item])
+        self.lists(["a.com"], [])
+        self.ctrl.start_block(60)
+        self.assertEqual(self.ctrl.complete_task("a")["error"], "block_active")
+        self.assertTrue(self.ctrl.update_session_checklist(self.ctrl.get_state()["checklist"])["ok"])
+        self.now[0] += 61
+        self.ctrl.get_state()
+        self.assertEqual(self.items(), [item])
+
+    def test_events_overlap_freely_and_never_block(self):
+        self.lists(["a.com"], [])
+        self.now[0] = datetime(2026, 12, 25, 10, 0).timestamp()   # sexta
+        meet = {"date": "2026-12-25", "start": "09:00", "end": "11:00", "kind": "appointment", "title": "Reunião"}
+        sleep = {"days": [0, 4], "start": "22:00", "end": "08:00", "kind": "sleep"}
+        old = {**meet, "date": "2026-12-01"}
+        self.assertTrue(self.ctrl.save_events([meet, meet, sleep, old])["ok"])
+        self.assertEqual(self.ctrl.get_config()["events"], [meet, meet, sleep])
+        state = self.ctrl.get_state()
+        self.assertFalse(state["active"])
+        self.assertIsNone(state["next_start"])
+        for bad in ({**meet, "title": " "}, {**meet, "kind": "x"}, {**meet, "end": "09:00"}, {**sleep, "days": []}):
+            self.assertEqual(self.ctrl.save_events([bad])["error"], "invalid", bad)
+
+
+
+class HabitsTest(Base):
+    ALL = [0, 1, 2, 3, 4, 5, 6]
+
+    def at(self, day):
+        self.now[0] = datetime(2026, 12, day, 10).timestamp()   # dia 25 = sexta
+
+    def test_history_survives_edit_and_delete(self):
+        self.at(21)
+        gym = {"id": "g", "name": "Academia", "days": [0, 2, 4]}
+        self.assertTrue(self.ctrl.save_habits([gym, {"id": "r", "name": "Ler", "days": self.ALL}])["ok"])
+        self.assertTrue(self.ctrl.mark_habit("g", "2026-12-21", True)["ok"])
+        self.at(25)
+        self.assertTrue(self.ctrl.save_habits([{**gym, "name": "Treino", "days": [4]}, {"id": "n", "name": "Novo", "days": self.ALL}])["ok"])
+        got = self.ctrl.get_habits()
+        self.assertEqual([h["id"] for h in got["habits"]], ["g", "n", "r"])
+        self.assertEqual(got["habits"][0], {"id": "g", "name": "Treino", "plan": [
+            {"from": "2026-12-21", "days": [0, 2, 4]}, {"from": "2026-12-25", "days": [4]}]})
+        self.assertEqual(got["habits"][2]["plan"][-1], {"from": "2026-12-25", "days": []})
+        self.assertEqual(got["log"], {"g": ["2026-12-21"]})
+        self.ctrl.mark_habit("n", "2026-12-25", True)
+        self.ctrl.save_habits([gym])   # "n" foi criado e apagado hoje; "g" volta aos dias de antes
+        got = self.ctrl.get_habits()
+        self.assertEqual([h["id"] for h in got["habits"]], ["g", "r"])
+        self.assertEqual(len(got["habits"][0]["plan"]), 1)
+        self.assertNotIn("n", got["log"])
+
+    def test_mark_rules(self):
+        self.at(21)
+        self.ctrl.save_habits([{"id": "g", "name": "Academia", "days": [0, 2, 4]}])
+        self.at(25)
+        self.lists(["a.com"], [])
+        self.ctrl.start_block(60)
+        self.assertTrue(self.ctrl.mark_habit("g", "2026-12-25", True)["ok"])   # vale durante a sessão
+        self.assertTrue(self.ctrl.mark_habit("g", "2026-12-25", False)["ok"])
+        self.assertEqual(self.ctrl.get_habits()["log"], {"g": []})
+        for day in ("2026-12-28", "2026-12-24", "2026-12-18", "x"):   # futuro, dia que não vale, antes de criar, inválido
+            self.assertEqual(self.ctrl.mark_habit("g", day, True)["error"], "invalid", day)
+        self.assertEqual(self.ctrl.mark_habit("z", "2026-12-25", True)["error"], "invalid")
+
+    def test_validation(self):
+        ok = {"id": "g", "name": "A", "days": [0]}
+        for bad in ([{**ok, "name": " "}], [{**ok, "days": []}], [{**ok, "days": [7]}], [ok, ok], ["x"], None):
+            self.assertEqual(self.ctrl.save_habits(bad)["error"], "invalid", bad)
+
+
 if __name__ == "__main__":
     unittest.main()

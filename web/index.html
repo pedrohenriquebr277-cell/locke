@@ -31,13 +31,17 @@
   <div class="shell">
     <nav class="nav" aria-label="Áreas">
       <span class="nav-brand">Locke</span>
-      <button class="nav-btn" type="button" data-area="session">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8v6.4l5-3.2z"/></svg>
-        <span>Nova sessão</span>
+      <button class="nav-btn" type="button" data-area="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5M6 9.5V19.5h12V9.5M10 19.5v-5h4v5"/></svg>
+        <span>Início</span>
       </button>
       <button class="nav-btn" type="button" data-area="checklist">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4 18.5l1.5 1.5L8 17.5M11 7h9M11 13h9M11 19h9"/></svg>
         <span>Checklist</span>
+      </button>
+      <button class="nav-btn" type="button" data-area="habits">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M13.5 17l2.3 2.3L20.5 14.5"/></svg>
+        <span>Hábitos</span>
       </button>
       <button class="nav-btn" type="button" data-area="progress">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5V13M12 19.5V5M19 19.5v-9"/></svg>
@@ -75,17 +79,68 @@
         <button id="error-retry" class="btn btn-primary" type="button">Tentar novamente</button>
       </section>
 
+      <!-- Início -->
+      <section id="area-home" class="view" hidden>
+        <header class="page-header home-header">
+          <div class="mascot" data-mascot></div>
+          <div class="home-title">
+            <h1 class="brand">Locke</h1>
+            <p class="tagline">Seu dia, num lugar só.</p>
+          </div>
+          <button class="btn btn-primary" type="button" data-goto="session">Nova sessão</button>
+        </header>
+        <div id="home-notice" class="notice" role="status" hidden></div>
+        <div class="cols cols-agenda home-cols">
+          <section class="col section" aria-labelledby="h-home-tasks">
+            <div class="section-head">
+              <h2 id="h-home-tasks">Para fazer</h2>
+              <button class="link" type="button" data-goto="checklist">Editar checklist</button>
+            </div>
+            <div id="home-tasks" class="card checklist"></div>
+            <p id="home-hint" class="hint" role="status"></p>
+          </section>
+          <div class="col">
+            <section class="section" aria-labelledby="h-home-habits">
+              <div class="section-head">
+                <h2 id="h-home-habits">Hábitos de hoje</h2>
+                <button class="link" type="button" data-goto="habits">Ver o mês</button>
+              </div>
+              <div class="card today-card"><ul id="home-habits" class="cl-list"></ul></div>
+              <p id="home-habits-hint" class="hint" role="status"></p>
+            </section>
+            <section class="section" aria-labelledby="h-home-today">
+              <div class="section-head">
+                <h2 id="h-home-today">Hoje</h2>
+                <button class="link" type="button" data-goto="agenda">Ver a semana</button>
+              </div>
+              <div class="card today-card">
+                <ul id="home-today" class="today-list"></ul>
+                <button id="home-new" class="btn btn-secondary btn-sm" type="button">+ Novo horário</button>
+              </div>
+            </section>
+            <section class="section" aria-labelledby="h-home-week">
+              <div class="section-head">
+                <h2 id="h-home-week">Foco da semana</h2>
+                <button class="link" type="button" data-goto="progress">Ver progresso</button>
+              </div>
+              <div class="card tile">
+                <strong id="home-focus" class="tile-value">0 min</strong>
+                <div class="meter" aria-hidden="true"><div id="home-meter"></div></div>
+                <span id="home-goal" class="tile-sub"></span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
       <!-- Nova sessão -->
       <section id="area-session" class="view" hidden>
 
         <div id="session-prepare" class="cols">
           <div class="col">
-            <header class="page-header">
-              <div class="mascot" data-mascot></div>
-              <div>
-                <h1 class="brand">Locke</h1>
-                <p class="tagline">O que vamos proteger hoje?</p>
-              </div>
+            <header class="area-head">
+              <h1>Nova sessão</h1>
+              <p class="tagline">O que vamos proteger hoje?</p>
             </header>
             <div id="notice" class="notice" role="status" hidden></div>
 
@@ -190,7 +245,7 @@
         </header>
         <div class="cols cols-agenda">
           <div class="col">
-            <p id="cl-lock" class="notice notice-warn" hidden>Durante a sessão, a lista principal fica travada. Marque e adicione itens na tela da <button class="link" type="button" data-goto="session">Nova sessão</button>; ela é atualizada quando a sessão acabar.</p>
+            <p id="cl-lock" class="notice notice-warn" hidden>Durante a sessão, a lista principal fica travada. Marque e adicione itens na tela da <button class="link" type="button" data-goto="session">sessão</button>; ela é atualizada quando a sessão acabar.</p>
             <div id="outline" class="card outline" aria-label="Checklist"></div>
             <div class="ol-actions">
               <button id="cl-add-item" class="btn btn-secondary" type="button">+ Item</button>
@@ -205,11 +260,60 @@
                 <div><dt><kbd>Enter</kbd></dt><dd>Confirma e começa um item novo logo abaixo</dd></div>
                 <div><dt><kbd>Shift</kbd> + <kbd>Enter</kbd></dt><dd>Confirma e começa uma categoria nova</dd></div>
                 <div><dt><kbd>Backspace</kbd></dt><dd>Numa linha vazia, apaga a linha</dd></div>
+                <div><dt><kbd>Tab</kbd></dt><dd>Vai do item para a urgência e o prazo (opcionais)</dd></div>
                 <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Passa para a linha de cima ou de baixo</dd></div>
               </dl>
-              <p class="sub">Salva sozinho. Os itens que você marcar numa sessão saem daqui e vão para o Progresso.</p>
+              <p class="sub">Salva sozinho. Os itens que você marcar, aqui ou numa sessão, saem da lista e vão para o Progresso.</p>
             </div>
           </aside>
+        </div>
+      </section>
+
+      <!-- Hábitos -->
+      <section id="area-habits" class="view" hidden>
+        <header class="area-head">
+          <h1>Hábitos</h1>
+          <p class="tagline">Marque o que cumpriu em cada dia.</p>
+        </header>
+        <div class="week-nav week-nav-bare">
+          <button id="h-prev" class="week-btn" type="button" aria-label="Mês anterior">‹</button>
+          <span id="h-label" aria-live="polite"></span>
+          <button id="h-today" class="week-btn week-today" type="button">Este mês</button>
+          <button id="h-next" class="week-btn" type="button" aria-label="Próximo mês">›</button>
+          <button class="btn btn-primary btn-sm" type="button" data-new-habit>+ Novo hábito</button>
+        </div>
+        <div id="h-empty" class="card h-empty" hidden>
+          <p>Nenhum hábito neste mês.</p>
+          <button class="btn btn-secondary btn-sm" type="button" data-new-habit>Criar um hábito</button>
+        </div>
+        <div id="h-content">
+          <div class="tiles">
+            <div class="card tile">
+              <span class="tile-label">Cumprido</span>
+              <strong id="h-pct" class="tile-value"></strong>
+              <div class="meter" aria-hidden="true"><div id="h-meter"></div></div>
+              <span id="h-pct-sub" class="tile-sub"></span>
+            </div>
+            <div class="card tile">
+              <span class="tile-label">Sequência</span>
+              <strong id="h-streak" class="tile-value"></strong>
+              <span class="tile-sub">dias seguidos com tudo feito</span>
+            </div>
+            <div class="card tile">
+              <span class="tile-label">Hoje</span>
+              <strong id="h-now" class="tile-value"></strong>
+              <span class="tile-sub">hábitos feitos</span>
+            </div>
+          </div>
+          <div class="card h-card">
+            <div id="h-scroll" class="h-scroll"><table id="h-grid" class="h-grid"></table></div>
+          </div>
+          <p class="legend"><span>Clique no nome de um hábito para editar.</span></p>
+          <p id="h-hint" class="hint" role="status"></p>
+          <div class="card chart-card">
+            <h2 class="card-title">Cumprido por dia</h2>
+            <div id="h-bars" class="bars bars-month"></div>
+          </div>
         </div>
       </section>
 
@@ -240,12 +344,16 @@
           <div class="card tile">
             <span class="tile-label">Tarefas concluídas</span>
             <strong id="p-tasks" class="tile-value"></strong>
-            <span id="p-sessions-count" class="tile-sub"></span>
+            <span class="tile-sub">em sessões ou fora delas</span>
           </div>
         </div>
         <div class="card chart-card">
           <h2 class="card-title">Horas por dia</h2>
           <div id="p-bars" class="bars"></div>
+        </div>
+        <div class="card chart-card">
+          <h2 class="card-title">Top 5 hábitos <small>últimos 30 dias</small></h2>
+          <ol id="p-top" class="top-list"></ol>
         </div>
         <div class="cols">
           <section class="col section" aria-labelledby="h-p-sessions">
@@ -263,46 +371,19 @@
       <section id="area-agenda" class="view" hidden>
         <header class="area-head">
           <h1>Agenda</h1>
-          <p class="tagline">Rotinas e sessões marcadas começam sozinhas, depois do Aviso prévio.</p>
+          <p class="tagline">Seus bloqueios, compromissos e horas de sono da semana.</p>
         </header>
-        <div class="cols cols-agenda">
-          <div class="col">
-            <div class="card calendar">
-              <div class="week-nav">
-                <button id="week-prev" class="week-btn" type="button" aria-label="Semana anterior">‹</button>
-                <span id="week-label" aria-live="polite"></span>
-                <button id="week-today" class="week-btn week-today" type="button">Hoje</button>
-                <button id="week-next" class="week-btn" type="button" aria-label="Próxima semana">›</button>
-              </div>
-              <div id="planner" class="planner"></div>
-            </div>
-            <p class="legend"><span class="key key-routine">Rotina</span><span class="key key-marked">Sessão marcada</span><span class="legend-tip">Clique num horário para editar</span></p>
+        <div class="card calendar">
+          <div class="week-nav">
+            <button id="week-prev" class="week-btn" type="button" aria-label="Semana anterior">‹</button>
+            <span id="week-label" aria-live="polite"></span>
+            <button id="week-today" class="week-btn week-today" type="button">Hoje</button>
+            <button id="week-next" class="week-btn" type="button" aria-label="Próxima semana">›</button>
+            <button id="sched-new" class="btn btn-primary btn-sm" type="button">+ Novo horário</button>
           </div>
-          <div class="col">
-            <div class="card sched-card">
-              <h2 id="sched-title" class="card-title">Novo horário</h2>
-              <div id="sched-kind" class="segmented" role="radiogroup" aria-label="Tipo de agendamento">
-                <button type="button" role="radio" data-kind="marked" aria-checked="true">Sessão marcada <small>uma vez</small></button>
-                <button type="button" role="radio" data-kind="routine" aria-checked="false">Rotina <small>toda semana</small></button>
-              </div>
-              <form id="sched-form" class="sched-form" novalidate>
-                <label class="field">Perfil de bloqueio<select id="sched-profile" class="input"></select></label>
-                <div id="sched-days" class="weekdays" role="group" aria-label="Dias da semana" hidden></div>
-                <div class="sched-fields">
-                  <label id="sched-date-wrap">Data<input id="sched-date" class="input" type="date"></label>
-                  <label>Início<input id="sched-start" class="input" type="time"></label>
-                  <label>Fim<input id="sched-end" class="input" type="time"></label>
-                </div>
-                <div class="form-actions">
-                  <button id="sched-delete" class="btn btn-danger" type="button" hidden>Apagar</button>
-                  <button id="sched-cancel" class="btn btn-secondary" type="button" hidden>Cancelar</button>
-                  <button id="sched-submit" class="btn btn-primary" type="submit">Agendar</button>
-                </div>
-              </form>
-              <p id="sched-hint" class="hint" role="status"></p>
-            </div>
-          </div>
+          <div id="planner-scroll" class="planner-scroll"><div id="planner" class="planner"></div></div>
         </div>
+        <p class="legend"><span class="key key-routine">Rotina</span><span class="key key-marked">Sessão marcada</span><span class="key key-appointment">Compromisso</span><span class="key key-sleep">Dormir</span><span class="legend-tip">Clique num espaço vazio para criar ou num horário para editar</span></p>
       </section>
 
       <!-- Bloqueios -->
@@ -401,6 +482,50 @@
     </main>
   </div>
 
+  <dialog id="sched-dialog" class="card modal" aria-labelledby="sched-title">
+    <h2 id="sched-title">Novo horário</h2>
+    <form id="sched-form" class="sched-form" novalidate>
+      <div id="sched-type" class="segmented" role="radiogroup" aria-label="Tipo">
+        <button type="button" role="radio" data-type="appointment">Compromisso</button>
+        <button type="button" role="radio" data-type="sleep">Dormir</button>
+        <button type="button" role="radio" data-type="block">Bloqueio</button>
+      </div>
+      <p id="sched-note" class="sched-note"></p>
+      <label id="sched-title-wrap" class="field">Título<input id="sched-name" class="input" type="text" maxlength="60" autocomplete="off"></label>
+      <label id="sched-profile-wrap" class="field" hidden>Perfil de bloqueio<select id="sched-profile" class="input"></select></label>
+      <div id="sched-repeat" class="segmented" role="radiogroup" aria-label="Repetição">
+        <button type="button" role="radio" data-repeat="once">Uma vez</button>
+        <button type="button" role="radio" data-repeat="weekly">Toda semana</button>
+      </div>
+      <div id="sched-days" class="weekdays" role="group" aria-label="Dias da semana" hidden></div>
+      <div class="sched-fields">
+        <label id="sched-date-wrap">Data<input id="sched-date" class="input" type="date"></label>
+        <label>Início<input id="sched-start" class="input" type="time"></label>
+        <label>Fim<input id="sched-end" class="input" type="time"></label>
+      </div>
+      <p id="sched-hint" class="hint" role="status"></p>
+      <div class="form-actions">
+        <button id="sched-delete" class="btn btn-danger" type="button" hidden>Apagar</button>
+        <button id="sched-cancel" class="btn btn-secondary" type="button">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="habit-dialog" class="card modal" aria-labelledby="habit-title">
+    <h2 id="habit-title">Novo hábito</h2>
+    <form id="habit-form" class="sched-form" novalidate>
+      <label class="field">Nome<input id="habit-name" class="input" type="text" maxlength="40" autocomplete="off"></label>
+      <div class="field">Dias em que vale<div id="habit-days" class="weekdays" role="group" aria-label="Dias da semana"></div></div>
+      <label id="habit-pos-wrap" class="field">Posição na grade<select id="habit-pos" class="input"></select></label>
+      <p id="habit-hint" class="hint" role="status"></p>
+      <div class="form-actions">
+        <button id="habit-delete" class="btn btn-danger" type="button" hidden>Apagar</button>
+        <button id="habit-cancel" class="btn btn-secondary" type="button">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
   <div id="modal-root"></div>
 
   <template id="tpl-mascot">
@@ -415,8 +540,10 @@
   <script src="js/checklist.js"></script>
   <script src="js/checklist-editor.js"></script>
   <script src="js/session.js"></script>
+  <script src="js/habits.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/agenda.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/blocks.js"></script>
   <script src="js/settings.js"></script>
 </body>

@@ -71,6 +71,11 @@
     return h + " h " + m + " min";
   }
 
+  function shortDuration(seconds) {
+    const m = Math.round(seconds / 60);
+    return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) : "");
+  }
+
   function formatTimeOfDay(epochMs) {
     return new Date(epochMs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   }
@@ -102,6 +107,85 @@
       .sort((a, b) => a.start.localeCompare(b.start));
   }
 
+  const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
+  // Trechos (em minutos do dia) que ocupam `date`, inclusive o fim do que começou na véspera.
+  // Os que coincidem dividem a largura: lane é a coluna, de um total de lanes.
+  function daySegments(list, date) {
+    const eve = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+    const segs = eventsOn(list, eve).filter((s) => s.end < s.start && s.end !== "00:00")
+      .map((item) => ({ item, from: 0, to: minutes(item.end) }))
+      .concat(eventsOn(list, date).map((item) => ({ item, from: minutes(item.start), to: item.end > item.start ? minutes(item.end) : 1440 })));
+    let group = [], laneEnds = [];
+    const close = () => { group.forEach((s) => { s.lanes = laneEnds.length; }); group = []; laneEnds = []; };
+    segs.forEach((s) => {
+      if (laneEnds.every((end) => end <= s.from)) close();
+      const free = laneEnds.findIndex((end) => end <= s.from);
+      s.lane = free < 0 ? laneEnds.length : free;
+      laneEnds[s.lane] = s.to;
+      group.push(s);
+    });
+    close();
+    return segs;
+  }
+
+  // "atrasada · 20/12", "hoje", "amanhã", "sex 28/11" ou, a mais de 300 dias, "05/01/2030".
+  function dueLabel(due, now) {
+    if (due < isoDate(now)) return "atrasada · " + brDate(due);
+    const at = new Date(due + "T00:00");
+    return at - now > 300 * 86400000 ? brDate(due) + "/" + due.slice(0, 4) : dayLabel(at.getTime(), now.getTime());
+  }
+
+  // Prioridades do Início: urgência alta ou prazo até daqui a 2 dias, por ordem de prazo.
+  function priorities(items, now) {
+    const limit = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2));
+    return items.filter((i) => i.urgency === "high" || (i.due && i.due <= limit))
+      .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+  }
+
+  // ---------- hábitos ----------
+  const weekdayOf = (iso) => (new Date(iso + "T00:00").getDay() + 6) % 7;
+  const shiftIso = (iso, n) => { const d = new Date(iso + "T00:00"); d.setDate(d.getDate() + n); return isoDate(d); };
+
+  // Dias da semana que valem em `iso` (vazio: ainda não existia ou já foi apagado).
+  function habitDays(habit, iso) {
+    return habit.plan.reduce((days, p) => (p.from <= iso ? p.days : days), []);
+  }
+  const habitOn = (habit, iso) => habitDays(habit, iso).includes(weekdayOf(iso));
+
+  // De um hábito nas datas `isos`: goal = dias em que vale; done = feitos; pct = feitos sobre os que já passaram
+  // (hoje só conta depois de marcado); pct é null se nenhum passou.
+  function habitStats(habit, log, isos, today) {
+    const marked = new Set(log[habit.id] || []);
+    const on = isos.filter((iso) => habitOn(habit, iso));
+    const done = on.filter((iso) => marked.has(iso)).length;
+    const past = on.filter((iso) => iso < today || (iso === today && marked.has(iso))).length;
+    return { goal: on.length, done, past, pct: past ? done / past : null };
+  }
+
+  // Dias seguidos com todos os hábitos do dia feitos. Dias sem hábitos não contam nem quebram; hoje ainda pode ser feito.
+  function habitStreak(habits, log, today) {
+    const first = habits.reduce((min, h) => (h.plan[0].from < min ? h.plan[0].from : min), today);
+    let n = 0;
+    for (let iso = today; iso >= first; iso = shiftIso(iso, -1)) {
+      const due = habits.filter((h) => habitOn(h, iso));
+      if (!due.length) continue;
+      if (due.every((h) => (log[h.id] || []).includes(iso))) n++;
+      else if (iso !== today) break;
+    }
+    return n;
+  }
+
+  // Hábitos atuais com melhor % nos últimos 30 dias.
+  function topHabits(habits, log, today, count) {
+    const isos = Array.from({ length: 30 }, (_, i) => shiftIso(today, -i));
+    return habits.filter((h) => habitDays(h, today).length)
+      .map((habit) => Object.assign({ habit }, habitStats(habit, log, isos, today)))
+      .filter((s) => s.done)
+      .sort((a, b) => b.pct - a.pct || b.done - a.done)
+      .slice(0, count);
+  }
+
   const hhmm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
 
   function newId() {
@@ -124,8 +208,8 @@
     return DAYS[(d.getDay() + 6) % 7].toLowerCase() + " " + brDate(isoDate(d));
   }
 
-  // Horas por dia, sessões e tarefas de uma semana (7 datas) do histórico.
-  function weekStats(history, week) {
+  // Horas por dia, sessões e tarefas (das sessões e avulsas) de uma semana (7 datas).
+  function weekStats(history, week, loose) {
     const isos = week.map(isoDate);
     const perDay = isos.map(() => 0);
     const sessions = [], tasks = [];
@@ -136,6 +220,7 @@
       sessions.push(h);
       tasks.push(...h.tasks);
     });
+    tasks.push(...(loose || []).filter((t) => isos.includes(isoDate(new Date(t.at * 1000)))));
     sessions.sort((a, b) => a.started_at - b.started_at);
     return { perDay, total: perDay.reduce((a, b) => a + b, 0), sessions, tasks };
   }
@@ -151,10 +236,11 @@
   }
 
   const api = {
-    DAYS, formatSchedule, isoDate, brDate, weekDates, eventsOn,
+    DAYS, formatSchedule, isoDate, brDate, weekDates, eventsOn, daySegments, dueLabel, priorities,
+    habitDays, habitOn, habitStats, habitStreak, topHabits,
     hhmm, newId, profileSummary, dayLabel, weekStats, streak,
     MAX_SECONDS, normalizeDomain, normalizeExe, hasItem, customSeconds,
-    checkDuration, formatClock, formatDuration, formatTimeOfDay,
+    checkDuration, formatClock, formatDuration, shortDuration, formatTimeOfDay,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Validate = api;

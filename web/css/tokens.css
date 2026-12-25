@@ -30,6 +30,10 @@
   --accent-soft: light-dark(rgba(201, 100, 66, 0.10), rgba(222, 124, 90, 0.12));
   --accent-tint: light-dark(rgba(201, 100, 66, 0.16), rgba(222, 124, 90, 0.22));
   --on-accent: #FFFFFF;
+  --appointment: light-dark(#4F7FAE, #6A9BCC);
+  --appointment-tint: light-dark(rgba(106, 155, 204, 0.24), rgba(106, 155, 204, 0.24));
+  --sleep: light-dark(#8C8A80, #87867F);
+  --sleep-tint: light-dark(rgba(135, 134, 127, 0.18), rgba(135, 134, 127, 0.22));
   --error: light-dark(#B53333, #ff6b6b);
   --danger-bg: light-dark(#F7E4E0, #3f2a2a);
   --success: light-dark(#5E7E4A, #8fb58a);

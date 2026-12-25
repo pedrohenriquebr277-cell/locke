@@ -1,4 +1,4 @@
-// Área "Nova sessão": preparar (perfil, duração, agora ou marcar horário, checklist),
+// Tela "Nova sessão", aberta pelo Início: preparar (perfil, duração, agora ou marcar horário, checklist),
 // sessão em andamento (cronômetro + checklist) e sessão concluída.
 (function () {
   "use strict";
@@ -202,7 +202,7 @@
   // ---------- a cada segundo ----------
   function tick() {
     const st = App.state;
-    if (App.area !== "session" || !st) return;
+    if (!st || (App.area !== "session" && App.area !== "home")) return;
     if (st.active) {
       renderCountdown();
       const wait = $("wait-note");
@@ -210,7 +210,7 @@
       if (st.waiting) wait.textContent = "Esperar fechar: " + st.wait_apps.join(", ") + " continua aberto até você fechar. Depois disso, não abre mais.";
       return;
     }
-    const notice = $("notice");
+    const notice = $(App.area === "home" ? "home-notice" : "notice");   // próximo bloqueio
     const nxt = st.next_start;
     if (!nxt || st.completed) { notice.hidden = true; return; }
     const left = nxt.starts_at - App.now() / 1000;

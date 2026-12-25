@@ -4,7 +4,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const AREAS = ["session", "checklist", "progress", "agenda", "blocks", "settings"];
+  const AREAS = ["home", "session", "checklist", "habits", "progress", "agenda", "blocks", "settings"];
 
   const ERRORS = {
     service_unavailable: {
@@ -24,7 +24,7 @@
     $,
     V: window.Validate,
     areas: {},
-    area: "session",
+    area: "home",
     state: null,     // último get_state
     config: null,    // último get_config
     settings: {},    // ajustes da interface (get_settings)
@@ -77,11 +77,13 @@
     },
 
     go(area) {
+      // Com uma sessão em andamento (ou recém-concluída), o Início é a tela dela.
+      if (area === "home" && (App.state.active || App.state.completed)) area = "session";
       const prev = App.areas[App.area];
       if (prev && prev.leave && App.area !== area) prev.leave();
       App.area = area;
       document.querySelectorAll(".nav-btn").forEach((b) => {
-        if (b.dataset.area === area) b.setAttribute("aria-current", "page");
+        if (b.dataset.area === (area === "session" ? "home" : area)) b.setAttribute("aria-current", "page");
         else b.removeAttribute("aria-current");
       });
       show(area);
@@ -123,7 +125,7 @@
       if (view === "error") return App.refresh();
       if (!prev || prev.active !== st.active || prev.completed !== st.completed) {
         if (!(await App.loadConfig())) return;
-        if (App.area === "session") App.areas.session.render();
+        if (App.area === "session" || App.area === "home") App.go(App.area);
       }
       AREAS.forEach((a) => App.areas[a].tick && App.areas[a].tick());
     } finally {

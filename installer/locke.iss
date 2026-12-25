@@ -1,6 +1,6 @@
 ; Instalador do Locke. Compile com scripts\build.ps1 (precisa de dist\Locke.exe e dist\LockeService.exe).
 #define AppName "Locke"
-#define AppVersion "1.2.0"
+#define AppVersion "1.4.0"
 
 [Setup]
 AppId={{6F1C3C0E-7A52-4C5B-9B1E-4C0C1A0E10C4}

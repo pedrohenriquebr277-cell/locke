@@ -29,11 +29,12 @@ class Backend:
 
     def get_config(self) -> Result:
         """{ok, profiles: [{id, name, sites, apps}], app_rules: {exe: "kill" | "wait"},
-        recent_sites, recent_apps, schedules, checklist: {categories, items}}"""
+        recent_sites, recent_apps, schedules, events, checklist: {categories, items}}"""
         raise NotImplementedError
 
     def get_history(self) -> Result:
-        """{ok, history: [{started_at, seconds, profile, scheduled, apps_terminated, tasks}]}"""
+        """{ok, history: [{started_at, seconds, profile, scheduled, apps_terminated, tasks}],
+        tasks: [{at, text, category}] (concluídas fora de sessão)}"""
         raise NotImplementedError
 
     def save_profiles(self, profiles: list[dict], app_rules: dict) -> Result:
@@ -44,12 +45,38 @@ class Backend:
         """Rotinas [{days, start, end, profile}] e sessões marcadas [{date, start, end, profile}]."""
         raise NotImplementedError
 
+    def save_events(self, events: list[dict]) -> Result:
+        """Compromissos e sono: [{kind: "appointment" | "sleep", title, days | date, start, end}]. Não bloqueiam nada."""
+        raise NotImplementedError
+
+    def get_habits(self) -> Result:
+        """{ok, habits: [{id, name, plan: [{from: "AAAA-MM-DD", days}]}], log: {id: ["AAAA-MM-DD"]}}.
+
+        `plan` guarda os dias da semana que valem a partir de cada data; days vazio = hábito apagado."""
+        raise NotImplementedError
+
+    def save_habits(self, habits: list[dict]) -> Result:
+        """Hábitos atuais [{id, name, days}], na ordem da grade. Os que faltarem são apagados (o histórico fica)."""
+        raise NotImplementedError
+
+    def mark_habit(self, habit_id: str, day: str, done: bool) -> Result:
+        """Marca ou desmarca o hábito em `day` (hoje ou antes)."""
+        raise NotImplementedError
+
+    def complete_task(self, item_id: str) -> Result:
+        """Conclui um item da checklist fora de sessão. Recusa (block_active) durante uma sessão."""
+        raise NotImplementedError
+
+    def undo_task(self, item_id: str) -> Result:
+        """Devolve à checklist um item concluído com complete_task."""
+        raise NotImplementedError
+
     def save_checklist(self, categories: list[dict], items: list[dict]) -> Result:
         """Lista principal da checklist. Recusa (block_active) durante uma sessão."""
         raise NotImplementedError
 
     def update_session_checklist(self, items: list[dict]) -> Result:
-        """Rascunho da checklist da sessão [{id, text, category, done}]."""
+        """Rascunho da checklist da sessão [{id, text, category, done, urgency?, due?}]."""
         raise NotImplementedError
 
     def start_block(self, duration_seconds: int, profile: str) -> Result:

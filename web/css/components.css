@@ -9,6 +9,7 @@
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 .btn-secondary { background: transparent; color: var(--text); border-color: var(--border); }
 .btn-secondary:hover:not(:disabled) { background: var(--surface); }
+.btn-sm { padding: 6px 12px; font-size: 0.85rem; }
 .btn-lg { padding: 14px 24px; font-size: 16px; width: 100%; }
 .btn:disabled { cursor: not-allowed; background: var(--border); color: var(--text-disabled); border-color: transparent; }
 .btn-secondary:disabled { background: transparent; border-color: var(--border); }
@@ -161,6 +162,18 @@ select.input { cursor: pointer; }
   background: var(--danger-bg); border-radius: var(--radius); padding: 10px 14px;
 }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+dialog.modal { color: var(--text); margin: auto; }
+dialog.modal::backdrop { background: var(--overlay); }
+
+/* Aviso passageiro com Desfazer */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9;
+  display: flex; align-items: center; gap: 16px; max-width: calc(100vw - 48px);
+  padding: 10px 16px; font-size: 0.9rem; overflow-wrap: anywhere;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
 
 /* Carregando */
 .skeleton { background: var(--border); border-radius: var(--radius); opacity: 0.6; animation: pulse 1.4s ease-in-out infinite; }

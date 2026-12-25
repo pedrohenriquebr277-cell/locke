@@ -19,21 +19,25 @@ Bloqueador de sites e aplicativos para Windows 10/11. Você escolhe o que proteg
 
 ## Áreas do app
 
-- **Nova sessão:** escolha um perfil de bloqueio e a duração, e comece agora ou marque um horário. A checklist fica ao lado. Durante a sessão, você marca os itens e pode adicionar novos.
-- **Progresso:** tempo focado por semana (com meta), sequência de dias, horas por dia, sessões e tarefas concluídas por categoria.
-- **Agenda:** calendário semanal para criar, editar e apagar agendamentos, de até 8 h cada:
+- **Início:** o dia num lugar só. Mostra o próximo bloqueio, as tarefas (com as prioridades no topo), os horários de hoje e o foco da semana. Dá para concluir e adicionar tarefas, definir urgência e prazo e criar horários ali mesmo. Durante uma sessão, vira a tela dela.
+- **Nova sessão** (botão no Início): escolha um perfil de bloqueio e a duração, e comece agora ou marque um horário. A checklist fica ao lado. Durante a sessão, você marca os itens e pode adicionar novos.
+- **Checklist:** editor da lista pelo teclado, com categorias. Marcar um item o conclui, com opção de desfazer. Urgência e prazo são opcionais.
+- **Hábitos:** grade do mês para marcar cada dia, com meta, feitos, faltam e %. Cada hábito vale nos dias da semana escolhidos; mudar os dias ou apagar só afeta de hoje em diante. Os de hoje também aparecem no Início.
+- **Progresso:** tempo focado por semana (com meta), sequência de dias, horas por dia, top 5 hábitos dos últimos 30 dias, sessões e tarefas concluídas por categoria.
+- **Agenda:** grade semanal por hora. Clique num espaço vazio para criar ou num horário para editar:
   - **Sessão marcada:** acontece uma vez, numa data específica.
-  - **Rotina:** repete toda semana nos dias escolhidos.
+  - **Rotina:** repete toda semana nos dias escolhidos. Rotinas e sessões marcadas bloqueiam e têm até 8 h.
+  - **Compromisso** e **Dormir:** só ocupam a Agenda, uma vez ou toda semana. Não bloqueiam nem avisam, e podem coincidir com qualquer horário.
 - **Bloqueios:** perfis de bloqueio (ex.: Estudo, Sem jogos), com sites, apps e a regra de cada app:
   - **Encerrar na hora:** fecha o app quando a sessão começa.
   - **Esperar fechar:** deixa o app aberto até você fechá-lo e só então passa a bloqueá-lo. Os executáveis da Riot vêm assim por padrão, para não interromper uma partida. A regra vale para o grupo: o bloqueio desses apps começa quando nenhum deles estiver aberto.
 - **Ajustes:** Aviso prévio (5, 10 ou 15 min), abrir com o Windows, começar minimizado, fechar para a bandeja e meta semanal.
 
-**Aviso prévio:** antes de uma rotina ou sessão marcada, chega uma notificação do Windows e a tela Nova sessão mostra a contagem. O bloqueio começa no horário marcado. O aviso sai do ícone da bandeja, então só chega com o Locke aberto (por isso ele abre com o Windows).
+**Aviso prévio:** antes de uma rotina ou sessão marcada, chega uma notificação do Windows e o Início mostra a contagem. O bloqueio começa no horário marcado. O aviso sai do ícone da bandeja, então só chega com o Locke aberto (por isso ele abre com o Windows).
 
-**Checklist:** a lista principal só muda quando a sessão acaba. Os itens marcados saem da lista e vão para o Progresso, e os itens novos da sessão ficam para a próxima.
+**Checklist na sessão:** a lista principal só muda quando a sessão acaba. Os itens marcados saem da lista e vão para o Progresso, e os itens novos da sessão ficam para a próxima.
 
-**Regras da agenda:** um agendamento criado já em andamento só vale da próxima vez, e é preciso haver ao menos 15 minutos livres entre eles. Se o PC ligar no meio de um horário, o bloqueio vale pelo tempo restante.
+**Regras dos bloqueios agendados:** um agendamento criado já em andamento só vale da próxima vez, e é preciso haver ao menos 15 minutos livres entre eles. Se o PC ligar no meio de um horário, o bloqueio vale pelo tempo restante.
 
 ## Instalação (usuário)
 
@@ -47,7 +51,7 @@ Sem o instalador, também dá para usar `scripts\instalar_servico.ps1` / `script
 
 Para atualizar, rode o `LockeSetup.exe` novo por cima (fora de uma sessão). Seus perfis, agenda, checklist e histórico continuam.
 
-O parâmetro `--teste` abre o app com a duração de 1 minuto, para validar. `--bandeja` abre só o ícone da bandeja.
+O parâmetro `--teste` abre o app com a duração de 1 minuto, para validar. `--bandeja` é usado pelo Windows ao iniciar: abre só o ícone da bandeja se o ajuste **Começar minimizado** estiver ligado.
 
 ## Desenvolvimento
 

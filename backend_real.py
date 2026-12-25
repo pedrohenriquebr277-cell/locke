@@ -41,6 +41,24 @@ class RealBackend(Backend):
     def save_schedules(self, schedules) -> Result:
         return self._call("save_schedules", schedules=schedules)
 
+    def save_events(self, events) -> Result:
+        return self._call("save_events", events=events)
+
+    def get_habits(self) -> Result:
+        return self._call("get_habits")
+
+    def save_habits(self, habits) -> Result:
+        return self._call("save_habits", habits=habits)
+
+    def mark_habit(self, habit_id, day, done) -> Result:
+        return self._call("mark_habit", habit_id=habit_id, day=day, done=done)
+
+    def complete_task(self, item_id) -> Result:
+        return self._call("complete_task", item_id=item_id)
+
+    def undo_task(self, item_id) -> Result:
+        return self._call("undo_task", item_id=item_id)
+
     def save_checklist(self, categories, items) -> Result:
         return self._call("save_checklist", categories=categories, items=items)
 
